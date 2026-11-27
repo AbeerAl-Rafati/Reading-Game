@@ -60,6 +60,9 @@ li{justify-content:space-between}li.g b{color:var(--ok)}li.b b{color:var(--bad)}
 #qm:empty{display:none}
 .ck{display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:400}.ck input{width:20px;height:20px;accent-color:var(--acc)}
 .tb{width:100%;border-collapse:collapse;font-size:.85rem}.tb th,.tb td{border:1px solid var(--line);padding:6px 8px;text-align:center}.tb th{background:var(--card);color:var(--mut)}.tb td:first-child{text-align:start;min-width:90px}
+.qbt{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 4px;line-height:1.35}.qbt b{font-size:1.1rem}.qbt small{font-weight:400;font-size:.75rem;opacity:.85}
+.rb{padding:12px 14px;border-radius:14px;font-weight:700;margin-bottom:14px}.rb.w{background:var(--acc);color:var(--accInk)}.rb.g{background:color-mix(in srgb,var(--ok) 18%,transparent);border:2px solid var(--ok);color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -71,7 +74,7 @@ let S=null,OS=[],view='home',H={log:[]};
 /* طبقة التخزين: لما تضيفي قاعدة بيانات (Supabase مثلًا) بتغيّري load و save بس */
 const DB={load(){try{const d=JSON.parse(localStorage.getItem('rr')||'{}');return Array.isArray(d.log)?d:{log:[]}}catch(e){return{log:[]}}},save(){try{localStorage.setItem('rr',JSON.stringify(H))}catch(e){}}};
 H=DB.load();
-H.pd=H.pd||{};H.books=H.books||[];H.notes=H.notes||[];
+H.pd=H.pd||{};H.books=H.books||[];H.notes=H.notes||[];H.rl=H.rl||[];
 const GOAL={base:1000,step:50,start:'2026-10'};/* هدف الشهر الأول، والزيادة كل شهر، وأول شهر */
 /* ربط Supabase: المفتاح العام (anon) مسموح يكون بالكود، والحماية من سياسة RLS */
 const SB_URL='https://ivzhcfbvyrzikkptavus.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml2emhjZmJ2eXJ6aWtrcHRhdnVzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEyNTkzMjQsImV4cCI6MjEwNjgzNTMyNH0.V6JRJ0brlF4voAS6fxrj07pKQeEWth5XF5DhiFNQdCo';
@@ -81,7 +84,8 @@ async function push(rows){if(!sb||!U||!rows.length)return;try{await sb.from('ses
 async function pull(){if(!sb||!U)return;try{const{data,error}=await sb.from('sessions').select('id,t,book,mins,pages,dis,pk,stages');if(error)throw error;const ids=new Set(data.map(x=>x.id));data.forEach(x=>{const i=H.log.findIndex(y=>y.id===x.id);if(i<0)H.log.push(x);else H.log[i]=x});DB.save();await push(H.log.filter(x=>!ids.has(x.id)))}catch(e){}
  try{const r=await sb.from('page_days').select('d,n');if(!r.error){const have=new Set(r.data.map(x=>x.d));r.data.forEach(x=>H.pd[x.d]=x.n);DB.save();const loc=Object.keys(H.pd).filter(k=>!have.has(k));if(loc.length)await sb.from('page_days').upsert(loc.map(k=>({d:k,n:H.pd[k],user_id:U.id})),{onConflict:'user_id,d'})}}catch(e){}
  try{const r=await sb.from('books').select('id,data');if(!r.error){const have=new Set(r.data.map(x=>x.id));r.data.forEach(x=>{const i=H.books.findIndex(y=>y.id===x.id);if(i<0)H.books.push(x.data);else H.books[i]=x.data});DB.save();const loc=H.books.filter(b=>!have.has(b.id));if(loc.length)await sb.from('books').upsert(loc.map(b=>({id:b.id,data:b,user_id:U.id})),{onConflict:'user_id,id'})}}catch(e){}
- try{const r=await sb.from('notes').select('id,data');if(!r.error){const have=new Set(r.data.map(x=>x.id));r.data.forEach(x=>{const i=H.notes.findIndex(y=>y.id===x.id);if(i<0)H.notes.push(x.data);else H.notes[i]=x.data});DB.save();const loc=H.notes.filter(n=>!have.has(n.id));if(loc.length)await sb.from('notes').upsert(loc.map(n=>({id:n.id,data:n,user_id:U.id})),{onConflict:'user_id,id'})}}catch(e){}}
+ try{const r=await sb.from('notes').select('id,data');if(!r.error){const have=new Set(r.data.map(x=>x.id));r.data.forEach(x=>{const i=H.notes.findIndex(y=>y.id===x.id);if(i<0)H.notes.push(x.data);else H.notes[i]=x.data});DB.save();const loc=H.notes.filter(n=>!have.has(n.id));if(loc.length)await sb.from('notes').upsert(loc.map(n=>({id:n.id,data:n,user_id:U.id})),{onConflict:'user_id,id'})}}catch(e){}
+ try{const r=await sb.from('reading_log').select('id,data');if(!r.error){const have=new Set(r.data.map(x=>x.id));r.data.forEach(x=>{const i=H.rl.findIndex(y=>y.id===x.id);if(i<0)H.rl.push(x.data);else H.rl[i]=x.data});DB.save();const loc=H.rl.filter(e=>!have.has(e.id));if(loc.length)await sb.from('reading_log').upsert(loc.map(e=>({id:e.id,data:e,user_id:U.id})),{onConflict:'user_id,id'})}}catch(e){}}
 const bpt={};
 function pushBook(b){if(!sb||!U)return;clearTimeout(bpt[b.id]);bpt[b.id]=setTimeout(async()=>{try{await sb.from('books').upsert({id:b.id,data:b,user_id:U.id},{onConflict:'user_id,id'})}catch(e){}},600)}
 function bookPages(d){if(!d||view!=='session'||!S||!S.bid)return;const b=H.books.find(x=>x.id===S.bid);if(!b)return;b.read=Math.max(0,(b.read||0)+d);if(b.total&&b.read>=b.total&&b.status!=='done'&&b.kind!=='explore'){b.status='done';b.end=dk(Date.now())}pushBook(b)}
@@ -90,6 +94,55 @@ function addNote(x,X){const n={id:Date.now()+Math.floor(Math.random()*1000),t:Da
 function setNoteDone(it){const n=H.notes.find(x=>x.id===it.nid);if(n){n.d=!!it.d;DB.save();pushNote(n)}}
 function syncPocket(){let ch=0;OS.forEach(X=>(X.pocket||[]).forEach(it=>{if(!it.nid){const n=addNote(it.t,X);n.d=!!it.d;it.nid=n.id;DB.save();pushNote(n);ch=1}}));if(ch)persist()}
 function bookMins(X){const b=H.books.find(y=>y.id===X.bid);if(b){b.mins=(b.mins||0)+X.m;pushBook(b)}}
+/* ===== تسجيل سريع ===== */
+function pushRL(e){if(!sb||!U)return;clearTimeout(bpt['r'+e.id]);bpt['r'+e.id]=setTimeout(async()=>{try{await sb.from('reading_log').upsert({id:e.id,data:e,user_id:U.id},{onConflict:'user_id,id'})}catch(er){}},600)}
+function qlAdd(n,lb){const now=Date.now(),b=H.books.find(x=>x.id===H.qb);
+ const e={id:now+Math.floor(Math.random()*1000),t:now,d:dk(now),n:n,bid:b?b.id:0,bk:b?b.title:'',lb:lb};
+ if(b){e.bs={s:b.status,st:b.start||'',en:b.end||''};b.read=(b.read||0)+n;if(b.status==='want'){b.status='reading';if(!b.start)b.start=e.d}
+  if(b.total&&b.read>=b.total&&b.status!=='done'&&b.kind!=='explore'){b.status='done';b.end=e.d}pushBook(b)}
+ H.rl.push(e);addPages(n);DB.save();pushRL(e);return e}
+function qlUndo(){const t=dk(Date.now()),es=H.rl.filter(e=>e.d===t).sort((a,b)=>a.t-b.t),e=es[es.length-1];if(!e)return null;
+ H.rl=H.rl.filter(x=>x.id!==e.id);addPages(-e.n);
+ const b=H.books.find(x=>x.id===e.bid);if(b){b.read=Math.max(0,(b.read||0)-e.n);if(e.bs){b.status=e.bs.s;b.start=e.bs.st;b.end=e.bs.en}pushBook(b)}
+ DB.save();if(sb&&U)try{sb.from('reading_log').delete().eq('id',e.id).then(()=>{},()=>{})}catch(er){}return e}
+function dayOk(i){const k=dk(ago(i));return (H.pd[k]||0)>0||H.log.some(x=>x.mins>0&&dk(x.t)===k)}
+function streakNow(){let s=0;for(let i=0;i<800;i++){if(dayOk(i))s++;else if(i>0)break}return s}
+function streakBest(){const ds=new Set();Object.keys(H.pd).forEach(k=>{if(H.pd[k]>0)ds.add(k)});H.log.forEach(x=>{if(x.mins>0)ds.add(dk(x.t))});let best=0,cur=0,prev=null;[...ds].sort().forEach(k=>{const d=new Date(k+'T12:00:00');if(prev&&Math.round((d-prev)/864e5)===1)cur++;else cur=1;prev=d;if(cur>best)best=cur});return best}
+function readToday(){const t=dk(Date.now());return (H.pd[t]||0)>0||H.log.some(x=>x.mins>0&&dk(x.t)===t)}
+function dayWord(n){return n===1?'يوم واحد':n===2?'يومين':n<=10?n+' أيام':n+' يوم'}
+function rbUI(){const el=$('rb');if(!el)return;if(readToday()){el.className='rb g';el.textContent='🔥 سلسلتك الحالية: '+dayWord(streakNow())+' متتالية. كمّلي هيك!'}else{el.className='rb w';el.textContent='ما سجّلت قراءة اليوم، الحد الأدنى 3 صفحات'}}
+function qlUI(){const el=$('ql');if(!el)return;const t=dk(Date.now()),es=H.rl.filter(e=>e.d===t).sort((a,b)=>a.t-b.t),tot=H.pd[t]||0;
+ const bl=H.books.slice().sort((a,b)=>(a.status==='reading'?0:1)-(b.status==='reading'?0:1));
+ if(H.qb===undefined)H.qb=(bl.find(b=>b.status==='reading')||{id:0}).id;else if(H.qb&&!H.books.some(b=>b.id===H.qb))H.qb=0;
+ const hm=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
+ el.innerHTML=`<div class="cr"><span>تسجيل سريع</span><b>اليوم: ${tot}</b></div>
+ <label for="qsel" style="margin-top:0">الكتاب</label><select id="qsel"><option value="0">بدون كتاب</option>${bl.map(b=>`<option value="${b.id}">${b.kind==='explore'?'🔎 ':''}${esc(b.title)}</option>`).join('')}</select>
+ <div class="row"><button class="qbt" id="q3"><b>3 صفحات</b><small>قراءة-3</small></button><button class="qbt" id="q7"><b>7 صفحات</b><small>قراءة-7</small></button><button class="qbt" id="qm"><b>أكثر من 7</b><small>قراءة-أكثر</small></button></div>
+ <div class="pk" id="qx" style="display:none;margin-top:10px"><input id="qn" type="number" min="1" max="1000" inputmode="numeric" placeholder="كم صفحة بالضبط؟"><button id="qok">تأكيد</button></div>
+ <p class="msg" id="qmsg"></p>
+ ${es.length?`<ul>${es.map(e=>`<li><span>+${e.n} | ${esc(e.bk||'بدون كتاب')} | ${hm(e.t)}</span><b>${esc(e.lb)}</b></li>`).join('')}</ul>`:''}
+ <button class="ghost big" id="qu" style="margin-top:10px" ${es.length?'':'disabled'}>↩ تراجع عن آخر تسجيل${es.length?' (+'+es[es.length-1].n+')':''}</button>`;
+ $('qsel').value=String(H.qb);$('qsel').onchange=()=>{H.qb=+$('qsel').value;DB.save()};
+ const lg=(n,lb)=>{if(!(Number.isInteger(n)&&n>=1&&n<=1000)){$('qmsg').textContent='اكتبي رقم صحيح من 1 لـ 1000.';return}const e=qlAdd(n,lb);qlUI();$('qmsg').textContent='انسجّل +'+n+(e.bk?' لـ '+e.bk:'');gmUI();rbUI()};
+ $('q3').onclick=()=>lg(3,'قراءة-3');$('q7').onclick=()=>lg(7,'قراءة-7');
+ $('qm').onclick=()=>{$('qx').style.display='flex';$('qn').focus()};
+ $('qok').onclick=()=>lg(+$('qn').value,'قراءة-أكثر');$('qn').onkeydown=e=>{if(e.key==='Enter')$('qok').onclick()};
+ $('qu').onclick=()=>{const e=qlUndo();qlUI();$('qmsg').textContent=e?'تراجعتي عن +'+e.n:'';gmUI();rbUI()};
+}
+function qlStats(){
+ const now=new Date(),ym=ymOf(now),pym=ymOf(new Date(now.getFullYear(),now.getMonth()-1,1)),day=now.getDate();
+ const pv=i=>H.pd[dk(ago(i))]||0,days=[];for(let i=29;i>=0;i--)days.push({i,n:ago(i).getDate()});
+ const mx=Math.max(3,...days.map(d=>pv(d.i)));
+ const ch=`<div class="ch" style="gap:2px">${days.map(d=>`<div><i style="height:${pv(d.i)/mx*100}%${pv(d.i)>=3?'':';opacity:.4'}"></i><small style="font-size:.6rem">${d.i%5===0?d.n:''}</small></div>`).join('')}</div>`;
+ const sm=key=>{let t=0,a=0;Object.keys(H.pd).forEach(k=>{if(k.startsWith(key+'-')&&+k.slice(8)<=day){t+=H.pd[k];if(H.pd[k]>0)a++}});return{t,a,e:H.rl.filter(x=>x.d.startsWith(key+'-')&&+x.d.slice(8)<=day).length}};
+ const c=sm(ym),p=sm(pym),chg=(a,b)=>b?(a>=b?'+':'-')+Math.round(Math.abs(a-b)/b*100)+'%':'-';
+ const row=(l,a,b)=>`<tr><td>${l}</td><td>${a}</td><td>${b}</td><td>${chg(a,b)}</td></tr>`;
+ const bk=H.books.filter(b=>(b.read||0)>0).sort((a,b)=>b.read-a.read);
+ return `<h3>التسجيل السريع</h3>
+ <div class="st" style="margin-top:8px"><div><b>${streakNow()}</b>السلسلة الحالية (يوم)</div><div><b>${streakBest()}</b>أطول سلسلة (يوم)</div></div>
+ <h3>آخر 30 يوم (صفحات باليوم)</h3>${ch}<p class="mut">الأعمدة الباهتة أقل من الحد الأدنى (3 صفحات).</p>
+ <h3>هالشهر مقابل الشهر اللي قبله (لنفس اليوم)</h3><div style="overflow-x:auto"><table class="tb"><tr><th></th><th>هالشهر</th><th>قبله</th><th>الفرق</th></tr>${row('صفحات',c.t,p.t)}${row('أيام قراءة',c.a,p.a)}${row('تسجيلات سريعة',c.e,p.e)}</table></div>
+ <h3>مجموع الصفحات لكل كتاب</h3>${bk.length?`<div style="overflow-x:auto"><table class="tb"><tr><th>الكتاب</th><th>صفحات</th><th>من</th><th>%</th></tr>${bk.map(b=>`<tr><td>${esc(b.title)}</td><td>${b.read}</td><td>${b.total||'-'}</td><td>${b.total?Math.min(100,Math.round(b.read/b.total*100))+'%':'-'}</td></tr>`).join('')}</table></div>`:'<p class="mut">بتظهر لما تسجّلي صفحات لكتاب.</p>'}`}
 const ymOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1);
 const mIdx=ym=>{const a=ym.split('-');return +a[0]*12+(+a[1])-1};
 const goalFor=ym=>GOAL.base+GOAL.step*Math.max(0,mIdx(ym)-mIdx(GOAL.start));
@@ -110,9 +163,9 @@ function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(
 
 function setup(){
  view='home';document.title='رحلة القراءة';
- app.innerHTML=`<h1>رحلة القراءة</h1>
+ app.innerHTML=`<div class="rb" id="rb"></div><h1>رحلة القراءة</h1>
  <p class="mut">قسّمي القراءة لمراحل قصيرة. بين كل مرحلة استراحة محترمة، وأي شي بدك تدوري عليه بتسجليه وبتدوري عليه بالاستراحة.</p>
- <div id="os"></div><div class="card" id="gm"></div>
+ <div id="os"></div><div class="card" id="gm"></div><div class="card" id="ql"></div>
  <h3>جلسة جديدة</h3><label for="bs">شو الكتاب؟</label><select id="bs"></select><div id="nbk"><input id="book" placeholder="اسم الكتاب" style="margin-top:8px"><input id="bpg" type="number" min="0" inputmode="numeric" placeholder="عدد صفحاته (اختياري)" style="margin-top:8px"><button class="ghost big" id="qa2" style="margin-top:8px">أضيفه لمكتبتي بس، بدون جلسة</button></div><p class="msg" id="qm"></p>
  <label for="n">كم مرحلة؟</label>
  <select id="n"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>6</option><option>8</option></select>
@@ -129,12 +182,12 @@ function setup(){
  const o1=document.createElement('option');o1.value='-1';o1.textContent='🔎 + كتاب استكشاف جديد';bs.append(o1);
  const sel=open.find(b=>b.id===H.sel)||open[0];bs.value=sel?sel.id:0;
  const tg=()=>{const v=String(bs.value);$('nbk').style.display=(v==='0'||v==='-1')?'':'none';const xb=H.books.find(x=>String(x.id)===v);if(v==='-1'||(xb&&xb.kind==='explore')){$('n').value='2';calc()}};bs.onchange=tg;tg();
- $('sb').onclick=stats;$('lb').onclick=lib;$('nt').onclick=notes;gmUI();osUI();$('qm').textContent=qmsg;qmsg='';
+ $('sb').onclick=stats;$('lb').onclick=lib;$('nt').onclick=notes;gmUI();osUI();rbUI();qlUI();$('qm').textContent=qmsg;qmsg='';
  $('qa2').onclick=()=>{const t=$('book').value.trim();if(!t){$('book').focus();return}const xp=String($('bs').value)==='-1';
   const b={id:Date.now(),title:t,author:'',total:+$('bpg').value||0,subj:'',status:'want',read:0,mins:0,rating:0,notes:'',start:'',end:'',kind:xp?'explore':'full',ex:xp?mkEx():null};
   H.books.push(b);DB.save();pushBook(b);qmsg='انضاف "'+t+'" لمكتبتي'+(xp?' بقسم الاستكشاف':'')+'.';setup()};
  if(sb){const b=document.createElement('button');b.className='ghost big';b.style.marginTop='10px';
-  if(U){b.textContent='تسجيل خروج ('+U.email+')';b.onclick=async()=>{try{await sb.auth.signOut()}catch(e){}U=null;try{localStorage.removeItem('rr_guest')}catch(e){}H={log:[],pd:{},books:[],notes:[]};OS=[];S=null;persist();DB.save();login()}}
+  if(U){b.textContent='تسجيل خروج ('+U.email+')';b.onclick=async()=>{try{await sb.auth.signOut()}catch(e){}U=null;try{localStorage.removeItem('rr_guest')}catch(e){}H={log:[],pd:{},books:[],notes:[],rl:[]};OS=[];S=null;persist();DB.save();login()}}
   else{b.textContent='سجّلي دخول لحفظ بياناتك على الكلاود';b.onclick=()=>login()}
   app.append(b)}
  $('st').onclick=()=>{
@@ -394,6 +447,7 @@ function stats(){
  <div><b>${am?Math.round(mins/am):0}</b>دقيقة بمتوسط اليوم</div><div><b>${hrs?(tp/hrs).toFixed(1):0}</b>صفحة بالساعة</div>
  <div><b>${hrs?(dis/hrs).toFixed(1):0}</b>شرود بالساعة</div><div><b>${best}</b>أطول يوم بالدقايق</div></div>
  ${chart('دقايق القراءة، آخر 14 يوم',m)}${chart('الصفحات، آخر 14 يوم',pv)}
+ ${qlStats()}
  <h3>بياناتك</h3><div class="row"><button class="ghost" id="ec">تصدير CSV</button><button class="ghost" id="ej">نسخة احتياطية</button></div>
  <div class="row"><button class="ghost" id="im">استيراد نسخة</button><button class="ghost" id="rw">عرض البيانات الخام</button></div><input type="file" id="fi" accept=".json" hidden>
  <p class="msg" id="ms"></p><button class="big" id="bk">رجوع</button>`;
@@ -404,7 +458,7 @@ function stats(){
  $('ec').onclick=()=>dl('reading.csv','\uFEFFdate,book,minutes,pages,distractions,curiosities,stages\n'+L.map(x=>[dk(x.t),'"'+String(x.book).replace(/"/g,'""')+'"',x.mins,x.pages,x.dis,x.pk,x.stages].join(',')).join('\n'),'text/csv');
  $('ej').onclick=()=>dl('reading-backup.json',JSON.stringify(H),'application/json');
  $('im').onclick=()=>$('fi').click();$('rw').onclick=raw;
- $('fi').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.log))throw 0;d.log.forEach(x=>{if(!H.log.some(y=>y.id===x.id))H.log.push(x)});(d.notes||[]).forEach(x=>{if(!H.notes.some(y=>y.id===x.id))H.notes.push(x)});(d.books||[]).forEach(x=>{if(!H.books.some(y=>y.id===x.id))H.books.push(x)});Object.keys(d.pd||{}).forEach(k=>{if((H.pd[k]||0)<d.pd[k])H.pd[k]=d.pd[k]});DB.save();stats()}catch(err){$('ms').textContent='الملف مش صالح.'}};r.readAsText(f)};
+ $('fi').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.log))throw 0;d.log.forEach(x=>{if(!H.log.some(y=>y.id===x.id))H.log.push(x)});(d.rl||[]).forEach(x=>{if(!H.rl.some(y=>y.id===x.id))H.rl.push(x)});(d.notes||[]).forEach(x=>{if(!H.notes.some(y=>y.id===x.id))H.notes.push(x)});(d.books||[]).forEach(x=>{if(!H.books.some(y=>y.id===x.id))H.books.push(x)});Object.keys(d.pd||{}).forEach(k=>{if((H.pd[k]||0)<d.pd[k])H.pd[k]=d.pd[k]});DB.save();stats()}catch(err){$('ms').textContent='الملف مش صالح.'}};r.readAsText(f)};
 }
 /* حفظ الجلسة الجارية: لو طلعتي من الصفحة أو سكّر المتصفح، بترجعي تكملي من وين وقفتي */
 let lp=0;

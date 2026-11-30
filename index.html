@@ -61,6 +61,9 @@ li{justify-content:space-between}li.g b{color:var(--ok)}li.b b{color:var(--bad)}
 .ck{display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:400}.ck input{width:20px;height:20px;accent-color:var(--acc)}
 .tb{width:100%;border-collapse:collapse;font-size:.85rem}.tb th,.tb td{border:1px solid var(--line);padding:6px 8px;text-align:center}.tb th{background:var(--card);color:var(--mut)}.tb td:first-child{text-align:start;min-width:90px}
 .qbt{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 4px;line-height:1.35}.qbt b{font-size:1.1rem}.qbt small{font-weight:400;font-size:.75rem;opacity:.85}
+.main{border:3px solid var(--acc);padding:16px;margin-top:14px}.main h3{margin:0 0 4px;font-size:1.35rem}.main .big{margin-top:16px;padding:18px;font-size:1.25rem}
+.tdc{padding:10px 12px;margin-top:10px}.tdc .cr{margin-bottom:6px}.tdc .st{gap:8px}.tdc .st div{padding:5px 4px;font-size:.85rem}.tdc .st b{font-size:1.3rem}.tdc .big{margin-top:8px;padding:6px;font-size:.9rem}
+.qlc{padding:10px 12px;margin-top:10px}.qlc .cr{margin-bottom:6px}.qlc .cr b{font-size:1.15rem}.qlc select{padding:6px 10px;font-size:.95rem}.qlc .row{margin-top:8px;gap:8px}.qlc .qbt{padding:7px 4px;line-height:1.2}.qlc .qbt b{font-size:.95rem}.qlc .qbt small{font-size:.65rem}.qlc .pk{margin-top:8px!important}.qlc .pk input{padding:6px 10px}.qlc .pk button{padding:6px 14px}.qlr{display:flex;gap:8px;align-items:flex-start;margin-top:8px}.qlr details{flex:1;font-size:.9rem}.qlr summary{cursor:pointer;padding:5px 0}.qlr button{padding:5px 12px;font-size:.9rem;white-space:nowrap}.qlc ul{margin-top:6px}.qlc li{padding:4px 10px;margin-bottom:6px;font-size:.9rem}
 .rb{padding:12px 14px;border-radius:14px;font-weight:700;margin-bottom:14px}.rb.w{background:var(--acc);color:var(--accInk)}.rb.g{background:color-mix(in srgb,var(--ok) 18%,transparent);border:2px solid var(--ok);color:var(--ink)}
 button:disabled{opacity:.45;cursor:not-allowed}
 </style>
@@ -116,16 +119,15 @@ function qlUI(){const el=$('ql');if(!el)return;const t=dk(Date.now()),es=H.rl.fi
  if(H.qb===undefined)H.qb=(bl.find(b=>b.status==='reading')||{id:0}).id;else if(H.qb&&!H.books.some(b=>b.id===H.qb))H.qb=0;
  const hm=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
  el.innerHTML=`<div class="cr"><span>تسجيل سريع</span><b>اليوم: ${tot}</b></div>
- <label for="qsel" style="margin-top:0">الكتاب</label><select id="qsel"><option value="0">بدون كتاب</option>${bl.map(b=>`<option value="${b.id}">${b.kind==='explore'?'🔎 ':''}${esc(b.title)}</option>`).join('')}</select>
- <div class="row"><button class="qbt" id="q3"><b>3 صفحات</b><small>قراءة-3</small></button><button class="qbt" id="q7"><b>7 صفحات</b><small>قراءة-7</small></button><button class="qbt" id="qm"><b>أكثر من 7</b><small>قراءة-أكثر</small></button></div>
+ <select id="qsel" aria-label="الكتاب"><option value="0">بدون كتاب</option>${bl.map(b=>`<option value="${b.id}">${b.kind==='explore'?'🔎 ':''}${esc(b.title)}</option>`).join('')}</select>
+ <div class="row"><button class="qbt" id="q3"><b>3 صفحات</b><small>قراءة-3</small></button><button class="qbt" id="q7"><b>7 صفحات</b><small>قراءة-7</small></button><button class="qbt" id="qmo"><b>أكثر من 7</b><small>قراءة-أكثر</small></button></div>
  <div class="pk" id="qx" style="display:none;margin-top:10px"><input id="qn" type="number" min="1" max="1000" inputmode="numeric" placeholder="كم صفحة بالضبط؟"><button id="qok">تأكيد</button></div>
- <p class="msg" id="qmsg"></p>
- ${es.length?`<ul>${es.map(e=>`<li><span>+${e.n} | ${esc(e.bk||'بدون كتاب')} | ${hm(e.t)}</span><b>${esc(e.lb)}</b></li>`).join('')}</ul>`:''}
- <button class="ghost big" id="qu" style="margin-top:10px" ${es.length?'':'disabled'}>↩ تراجع عن آخر تسجيل${es.length?' (+'+es[es.length-1].n+')':''}</button>`;
+ <p class="msg" id="qmsg" style="min-height:0;margin-top:6px;font-size:.9rem"></p>
+ <div class="qlr">${es.length?`<details><summary>تسجيلات اليوم (${es.length})</summary><ul>${es.map(e=>`<li><span>+${e.n} | ${esc(e.bk||'بدون كتاب')} | ${hm(e.t)}</span><b>${esc(e.lb)}</b></li>`).join('')}</ul></details>`:'<span style="flex:1"></span>'}<button class="ghost" id="qu" ${es.length?'':'disabled'}>↩ تراجع${es.length?' (+'+es[es.length-1].n+')':''}</button></div>`;
  $('qsel').value=String(H.qb);$('qsel').onchange=()=>{H.qb=+$('qsel').value;DB.save()};
  const lg=(n,lb)=>{if(!(Number.isInteger(n)&&n>=1&&n<=1000)){$('qmsg').textContent='اكتبي رقم صحيح من 1 لـ 1000.';return}const e=qlAdd(n,lb);qlUI();$('qmsg').textContent='انسجّل +'+n+(e.bk?' لـ '+e.bk:'');gmUI();rbUI()};
  $('q3').onclick=()=>lg(3,'قراءة-3');$('q7').onclick=()=>lg(7,'قراءة-7');
- $('qm').onclick=()=>{$('qx').style.display='flex';$('qn').focus()};
+ $('qmo').onclick=()=>{$('qx').style.display='flex';$('qn').focus()};
  $('qok').onclick=()=>lg(+$('qn').value,'قراءة-أكثر');$('qn').onkeydown=e=>{if(e.key==='Enter')$('qok').onclick()};
  $('qu').onclick=()=>{const e=qlUndo();qlUI();$('qmsg').textContent=e?'تراجعتي عن +'+e.n:'';gmUI();rbUI()};
 }
@@ -152,7 +154,18 @@ function addPages(k){const t=dk(Date.now());const bf=H.pd[t]||0;H.pd[t]=Math.max
 function sessPages(d){if(!d||view!=='session'||!S)return;S.sp=Math.max(0,(S.sp||0)+d);S.stp=Math.max(0,(S.stp||0)+d)}
 function pcUI(){const ym=ymOf(new Date()),c=mPages(ym),g=goalFor(ym);if($('pc'))$('pc').textContent=c+' / '+g;if($('pb'))$('pb').style.width=Math.min(100,c/g*100)+'%';
  if($('sc')&&S){$('sc').textContent=S.sp||0;$('sd').textContent='هالمرحلة: '+(S.stp||0)+' | باقي لهدف الشهر: '+Math.max(0,g-c);$('pm').textContent=(S.hist&&S.hist.length)?'↩ تراجع عن '+S.hist[S.hist.length-1]:'↩ تراجع'}}
-function gmUI(){const ym=ymOf(new Date()),c=mPages(ym),g=goalFor(ym);$('gm').innerHTML=`<div class="cr"><span>هدف هالشهر</span><b>${c} / ${g}</b></div><div class="bar"><i style="width:${Math.min(100,c/g*100)}%"></i></div>`}
+function dayRows(){const by={};const ad=k=>by[k]||(by[k]={p:0,st:0,m:0});Object.keys(H.pd||{}).forEach(k=>{const n=+H.pd[k]||0;if(n>0)ad(k).p=n});(H.log||[]).forEach(x=>{const m=+x.mins||0,st=+x.stages||0;if(m>0||st>0){const r=ad(dk(x.t));r.m+=m;r.st+=st}});return by}
+function days(){view='days';document.title='سجل الأيام';
+ const by=dayRows(),ks=Object.keys(by).sort(),DN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+ let body='<p class="mut">لسا ما في أيام مسجّلة. أول ما تسجّلي قراءة بتظهر هون.</p>';
+ if(ks.length){const f=ks[0],fp=f.split('-'),t0=new Date(+fp[0],+fp[1]-1,+fp[2],12),n=new Date(),tn=new Date(n.getFullYear(),n.getMonth(),n.getDate(),12),total=Math.round((tn-t0)/864e5),ms={},ord=[];
+  for(let i=0;i<=total;i++){const d=new Date(tn.getFullYear(),tn.getMonth(),tn.getDate()-i,12),k=dk(d),ym=k.slice(0,7),r=by[k]||{p:0,st:0,m:0};if(!ms[ym]){ms[ym]={p:0,st:0,m:0,a:0,rows:[]};ord.push(ym)}const o=ms[ym];o.p+=r.p;o.st+=r.st;o.m+=r.m;if(r.p>0||r.m>0)o.a++;o.rows.push({k,r,dn:DN[d.getDay()],dd:d.getDate()})}
+  body=ord.map(ym=>{const o=ms[ym],y=ym.slice(0,4),mo=+ym.slice(5,7);return `<h3>${MN[mo-1]} ${y}</h3><p class="mut" style="margin:0">المجموع: ${o.p} صفحة | ${o.st} مرحلة | ${o.m} دقيقة | قريتي ${o.a} يوم</p><ul>${o.rows.map(w=>(w.r.p>0||w.r.m>0)?`<li class="g"><span>${w.dn} ${w.dd}</span><b>${w.r.p} صفحة | ${w.r.st} مرحلة | ${w.r.m} د</b></li>`:`<li style="opacity:.55"><span>${w.dn} ${w.dd}</span><span>ما قريتي</span></li>`).join('')}</ul>`}).join('')}
+ app.innerHTML=`<h2>سجل الأيام</h2><div id="os"></div><p class="mut">كل يوم كم قريتي: صفحات، مراحل، ودقايق.</p>${body}<button class="big" id="bk">رجوع</button>`;
+ osUI();$('bk').onclick=setup}
+function todayStats(){const t=dk(Date.now());let m=0,st=0;(H.log||[]).forEach(x=>{if(dk(x.t)===t){m+=+x.mins||0;st+=+x.stages||0}});return{p:(H.pd&&H.pd[t])||0,st:st,m:m}}
+function tdUI(){const el=$('td');if(!el)return;const x=todayStats();el.innerHTML=`<div class="cr"><span>إنجازك اليوم</span></div><div class="st" style="margin-top:0;grid-template-columns:1fr 1fr 1fr"><div><b>${x.p}</b>صفحة</div><div><b>${x.st}</b>مرحلة</div><div><b>${x.m}</b>دقيقة</div></div><button class="ghost big" id="dyb">سجل الأيام</button>`;const b=$('dyb');if(b)b.onclick=days}
+function gmUI(){const ym=ymOf(new Date()),c=mPages(ym),g=goalFor(ym);$('gm').innerHTML=`<div class="cr"><span>هدف هالشهر</span><b>${c} / ${g}</b></div><div class="bar"><i style="width:${Math.min(100,c/g*100)}%"></i></div>`;tdUI()}
 function saveSess(){if(!S)return;const r={id:S.id,t:S.id,book:S.book,mins:S.mins,pages:S.pages,dis:S.dis,pk:S.pk,stages:S.done};const i=H.log.findIndex(x=>x.id===S.id);if(i<0)H.log.push(r);else H.log[i]=r;DB.save();push([r])}
 const pad=n=>String(n).padStart(2,'0');
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -165,14 +178,14 @@ function setup(){
  view='home';document.title='رحلة القراءة';
  app.innerHTML=`<div class="rb" id="rb"></div><h1>رحلة القراءة</h1>
  <p class="mut">قسّمي القراءة لمراحل قصيرة. بين كل مرحلة استراحة محترمة، وأي شي بدك تدوري عليه بتسجليه وبتدوري عليه بالاستراحة.</p>
- <div id="os"></div><div class="card" id="gm"></div><div class="card" id="ql"></div>
- <h3>جلسة جديدة</h3><label for="bs">شو الكتاب؟</label><select id="bs"></select><div id="nbk"><input id="book" placeholder="اسم الكتاب" style="margin-top:8px"><input id="bpg" type="number" min="0" inputmode="numeric" placeholder="عدد صفحاته (اختياري)" style="margin-top:8px"><button class="ghost big" id="qa2" style="margin-top:8px">أضيفه لمكتبتي بس، بدون جلسة</button></div><p class="msg" id="qm"></p>
+ <div class="card" id="gm"></div><div id="os"></div><div class="card main" id="ns"><h3>جلسة جديدة</h3><label for="bs">شو الكتاب؟</label><select id="bs"></select><div id="nbk"><input id="book" placeholder="اسم الكتاب" style="margin-top:8px"><input id="bpg" type="number" min="0" inputmode="numeric" placeholder="عدد صفحاته (اختياري)" style="margin-top:8px"><button class="ghost big" id="qa2" style="margin-top:8px">أضيفه لمكتبتي بس، بدون جلسة</button></div><p class="msg" id="qm"></p>
  <label for="n">كم مرحلة؟</label>
  <select id="n"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>6</option><option>8</option></select>
  <label for="m">كم دقيقة بالمرحلة؟</label>
  <select id="m"><option>20</option><option selected>25</option><option>30</option><option>40</option></select>
  <p class="mut" id="tot"></p>
- <button class="big" id="st">يلا نبلّش الرحلة</button>
+ <button class="big" id="st">يلا نبلّش الرحلة</button></div><div class="card tdc" id="td"></div><div class="card qlc" id="ql"></div>
+ 
  <button class="ghost big" id="sb" style="margin-top:10px">لوحة الإنجاز</button><button class="ghost big" id="lb" style="margin-top:10px">مكتبتي</button><button class="ghost big" id="nt" style="margin-top:10px">دفتر الفضول</button>`;
  const calc=()=>{const n=+$('n').value,m=+$('m').value,t=n*m+(n-1)*5;$('tot').textContent='المجموع تقريبًا: '+Math.floor(t/60)+' ساعة و'+t%60+' دقيقة، مع الاستراحات.'};
  $('n').onchange=$('m').onchange=calc;calc();

@@ -82,7 +82,7 @@ H.pd=H.pd||{};H.books=H.books||[];H.notes=H.notes||[];H.rl=H.rl||[];
 const GOAL={base:1000,step:50,start:'2026-10'};/* هدف الشهر الأول، والزيادة كل شهر، وأول شهر */
 /* ربط Supabase: المفتاح العام (anon) مسموح يكون بالكود، والحماية من سياسة RLS */
 const SB_URL='https://ivzhcfbvyrzikkptavus.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml2emhjZmJ2eXJ6aWtrcHRhdnVzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEyNTkzMjQsImV4cCI6MjEwNjgzNTMyNH0.V6JRJ0brlF4voAS6fxrj07pKQeEWth5XF5DhiFNQdCo';
-let sb=null,U=null;
+let sb=null,U=null;const REC=/type=recovery/.test(location.hash),RECERR=/error_code=otp_expired|error=access_denied/.test(location.hash);
 try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}
 async function push(rows){if(!sb||!U||!rows.length)return;try{await sb.from('sessions').upsert(rows.map(r=>({id:r.id,t:r.t,book:r.book,mins:r.mins,pages:r.pages,dis:r.dis,pk:r.pk,stages:r.stages,user_id:U.id})),{onConflict:'user_id,id'})}catch(e){}}
 async function pull(){if(!sb||!U)return;try{const{data,error}=await sb.from('sessions').select('id,t,book,mins,pages,dis,pk,stages');if(error)throw error;const ids=new Set(data.map(x=>x.id));data.forEach(x=>{const i=H.log.findIndex(y=>y.id===x.id);if(i<0)H.log.push(x);else H.log[i]=x});DB.save();await push(H.log.filter(x=>!ids.has(x.id)))}catch(e){}
@@ -494,6 +494,7 @@ function login(){
  <label for="em">الإيميل</label><input id="em" type="email" autocomplete="email" dir="ltr">
  <label for="pw">كلمة السر</label><input id="pw" type="password" autocomplete="current-password" dir="ltr">
  <div class="row"><button id="li">دخول</button><button class="ghost" id="su">حساب جديد</button></div>
+ <button class="ghost big" id="fp" style="margin-top:8px">نسيت كلمة السر؟</button>
  <p class="msg" id="ms"></p><button class="ghost big" id="gs">كمّلي بدون حساب</button>`;
  const say=t=>$('ms').textContent=t;
  const cred=()=>{const e=$('em').value.trim(),p=$('pw').value;if(!e||p.length<6){say('اكتبي إيميل وكلمة سر من 6 أحرف على الأقل.');return null}return{email:e,password:p}};
@@ -507,11 +508,27 @@ function login(){
    if(error)return say('صار خطأ: '+error.message);
    if(data.session)done(data.user);else say('بعتنالك رسالة تأكيد على الإيميل. أكّديها وبعدين دوسي دخول.')}catch(e){say('ما في اتصال بالإنترنت.')}};
  $('gs').onclick=()=>{try{localStorage.setItem('rr_guest','1')}catch(e){}setup()};
+ $('fp').onclick=async()=>{const e=$('em').value.trim();if(!e)return say('اكتبي إيميلك فوق وبعدين دوسي نسيت كلمة السر.');say('لحظة...');
+  try{const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});
+   if(error)return say(/rate|seconds|limit/i.test(error.message)?'استني شوي وجرّبي كمان مرة، في حد لعدد الرسائل.':'صار خطأ: '+error.message);
+   say('بعتنالك رابط على الإيميل. دوسي عليه وبترجعي هون تحطي كلمة سر جديدة. شوفي السبام كمان.')}catch(x){say('ما في اتصال بالإنترنت.')}};
+ if(RECERR)say('الرابط انتهت صلاحيته أو مستخدم قبل. اكتبي إيميلك ودوسي نسيت كلمة السر لرابط جديد.');
 }
+function newpass(){view='login';document.title='رحلة القراءة';
+ app.innerHTML=`<h1>رحلة القراءة</h1><p class="mut">اكتبي كلمة السر الجديدة.</p>
+ <label for="np">كلمة السر الجديدة</label><input id="np" type="password" autocomplete="new-password" dir="ltr">
+ <label for="np2">أعيدي كتابتها</label><input id="np2" type="password" autocomplete="new-password" dir="ltr">
+ <button class="big" id="npb">حفظ كلمة السر</button><p class="msg" id="ms"></p>`;
+ const say=t=>$('ms').textContent=t;
+ $('npb').onclick=async()=>{const a=$('np').value,b=$('np2').value;if(a.length<6)return say('كلمة السر لازم 6 أحرف على الأقل.');if(a!==b)return say('الكلمتين مش متطابقتين.');say('لحظة...');
+  try{const{error}=await sb.auth.updateUser({password:a});if(error)return say('صار خطأ: '+error.message);
+   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+   say('تم تغيير كلمة السر.');await pull();boot()}catch(e){say('ما في اتصال بالإنترنت.')}}}
 setInterval(tick,500);
 (async()=>{
  if(!sb){boot();return}
  try{const{data}=await sb.auth.getSession();U=data.session?data.session.user:null}catch(e){}
+ if(REC&&U){newpass();return}
  let g=0;try{g=localStorage.getItem('rr_guest')}catch(e){}
  if(U){await pull();boot()}else if(g)boot();else login();
 })();

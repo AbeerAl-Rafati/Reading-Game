@@ -64,7 +64,7 @@ li{justify-content:space-between}li.g b{color:var(--ok)}li.b b{color:var(--bad)}
 #app:has(#dayw){max-width:1400px}.dtool{margin-top:8px}.dtool .ghost{padding:6px 14px;font-size:.9rem}.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:2px solid var(--line);border-radius:14px;background:var(--card);margin-top:10px}.dt{border-collapse:separate;border-spacing:0;width:100%;min-width:560px;font-size:.95rem}.dt th,.dt td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}.dt th{font-weight:700;white-space:nowrap}.dt td:nth-child(n+3),.dt th:nth-child(n+3){text-align:center;white-space:nowrap}.dt td:first-child,.dt th:first-child{position:sticky;inset-inline-start:0;background:var(--card);white-space:nowrap}.dt tr.mh td{position:static;background:var(--bg);font-weight:700;white-space:normal}.dt tr.mh span{font-weight:400;color:var(--mut);font-size:.85rem;margin-inline-start:8px}.dt tr.z td{opacity:.55}.dt td small{color:var(--mut)}
 .main{border:3px solid var(--acc);padding:16px;margin-top:14px}.main h3{margin:0 0 4px;font-size:1.35rem}.main .big{margin-top:16px;padding:18px;font-size:1.25rem}
 .tdc{padding:10px 12px;margin-top:10px}.tdc .cr{margin-bottom:6px}.tdc .st{gap:8px}.tdc .st div{padding:5px 4px;font-size:.85rem}.tdc .st b{font-size:1.3rem}.tdc .big{margin-top:8px;padding:6px;font-size:.9rem}
-.qlc{padding:10px 12px;margin-top:10px}.qlc .cr{margin-bottom:6px}.qlc .cr b{font-size:1.15rem}.qlc select{padding:6px 10px;font-size:.95rem}.qlc .row{margin-top:8px;gap:8px}.qlc .qbt{padding:7px 4px;line-height:1.2}.qlc .qbt b{font-size:.95rem}.qlc .qbt small{font-size:.65rem}.qlc .pk{margin-top:8px!important}.qlc .pk input{padding:6px 10px}.qlc .pk button{padding:6px 14px}.qlr{display:flex;gap:8px;align-items:flex-start;margin-top:8px}.qlr details{flex:1;font-size:.9rem}.qlr summary{cursor:pointer;padding:5px 0}.qlr button{padding:5px 12px;font-size:.9rem;white-space:nowrap}.qlc ul{margin-top:6px}.qlc li{padding:4px 10px;margin-bottom:6px;font-size:.9rem}
+.qlc{margin-top:12px;padding-top:10px;border-top:2px dashed var(--line)}.qlc .cr{margin-bottom:6px}.qlc .cr b{font-size:1.15rem}.qlc select{padding:6px 10px;font-size:.95rem}.qlc .row{margin-top:8px;gap:8px}.qlc .qbt{padding:7px 4px;line-height:1.2}.qlc .qbt b{font-size:.95rem}.qlc .qbt small{font-size:.65rem}.qlc .pk{margin-top:8px!important}.qlc .pk input{padding:6px 10px}.qlc .pk button{padding:6px 14px}.qlr{display:flex;gap:8px;align-items:flex-start;margin-top:8px}.qlr details{flex:1;font-size:.9rem}.qlr summary{cursor:pointer;padding:5px 0}.qlr button{padding:5px 12px;font-size:.9rem;white-space:nowrap}.qlc ul{margin-top:6px}.qlc li{padding:4px 10px;margin-bottom:6px;font-size:.9rem}
 .rb{padding:12px 14px;border-radius:14px;font-weight:700;margin-bottom:14px}.rb.w{background:var(--acc);color:var(--accInk)}.rb.g{background:color-mix(in srgb,var(--ok) 18%,transparent);border:2px solid var(--ok);color:var(--ink)}
 button:disabled{opacity:.45;cursor:not-allowed}
 </style>
@@ -116,21 +116,15 @@ function readToday(){const t=dk(Date.now());return (H.pd[t]||0)>0||H.log.some(x=
 function dayWord(n){return n===1?'يوم واحد':n===2?'يومين':n<=10?n+' أيام':n+' يوم'}
 function rbUI(){const el=$('rb');if(!el)return;if(readToday()){el.className='rb g';el.textContent='🔥 سلسلتك الحالية: '+dayWord(streakNow())+' متتالية. كمّلي هيك!'}else{el.className='rb w';el.textContent='ما سجّلت قراءة اليوم، الحد الأدنى 3 صفحات'}}
 function qlUI(){const el=$('ql');if(!el)return;const t=dk(Date.now()),es=H.rl.filter(e=>e.d===t).sort((a,b)=>a.t-b.t),tot=H.pd[t]||0;
- const bl=H.books.slice().sort((a,b)=>(a.status==='reading'?0:1)-(b.status==='reading'?0:1));
- if(H.qb===undefined)H.qb=(bl.find(b=>b.status==='reading')||{id:0}).id;else if(H.qb&&!H.books.some(b=>b.id===H.qb))H.qb=0;
  const hm=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
- el.innerHTML=`<div class="cr"><span>تسجيل سريع</span><b>اليوم: ${tot}</b></div>
- <select id="qsel" aria-label="الكتاب"><option value="0">بدون كتاب</option>${bl.map(b=>`<option value="${b.id}">${b.kind==='explore'?'🔎 ':''}${esc(b.title)}</option>`).join('')}</select>
- <div class="row"><button class="qbt" id="q3"><b>3 صفحات</b><small>قراءة-3</small></button><button class="qbt" id="q7"><b>7 صفحات</b><small>قراءة-7</small></button><button class="qbt" id="qmo"><b>أكثر من 7</b><small>قراءة-أكثر</small></button></div>
+ el.innerHTML=`<div class="row"><button class="qbt" id="q3"><b>3 صفحات</b><small>قراءة-3</small></button><button class="qbt" id="q7"><b>7 صفحات</b><small>قراءة-7</small></button><button class="qbt" id="qmo"><b>أكثر من 7</b><small>قراءة-أكثر</small></button></div>
  <div class="pk" id="qx" style="display:none;margin-top:10px"><input id="qn" type="number" min="1" max="1000" inputmode="numeric" placeholder="كم صفحة بالضبط؟"><button id="qok">تأكيد</button></div>
- <p class="msg" id="qmsg" style="min-height:0;margin-top:6px;font-size:.9rem"></p>
- <div class="qlr">${es.length?`<details><summary>تسجيلات اليوم (${es.length})</summary><ul>${es.map(e=>`<li><span>+${e.n} | ${esc(e.bk||'بدون كتاب')} | ${hm(e.t)}</span><b>${esc(e.lb)}</b></li>`).join('')}</ul></details>`:'<span style="flex:1"></span>'}<button class="ghost" id="qu" ${es.length?'':'disabled'}>↩ تراجع${es.length?' (+'+es[es.length-1].n+')':''}</button></div>`;
- $('qsel').value=String(H.qb);$('qsel').onchange=()=>{H.qb=+$('qsel').value;DB.save()};
- const lg=(n,lb)=>{if(!(Number.isInteger(n)&&n>=1&&n<=1000)){$('qmsg').textContent='اكتبي رقم صحيح من 1 لـ 1000.';return}const e=qlAdd(n,lb);qlUI();$('qmsg').textContent='انسجّل +'+n+(e.bk?' لـ '+e.bk:'');gmUI();rbUI()};
+<div class="qlr">${es.length?`<details><summary>تسجيلات اليوم (${es.length})</summary><ul>${es.map(e=>`<li><span>+${e.n} | ${esc(e.bk||'بدون كتاب')} | ${hm(e.t)}</span><b>${esc(e.lb)}</b></li>`).join('')}</ul></details>`:'<span style="flex:1"></span>'}<button class="ghost" id="qu" ${es.length?'':'disabled'}>↩ تراجع${es.length?' (+'+es[es.length-1].n+')':''}</button></div>`;
+ const lg=(n,lb)=>{if(!(Number.isInteger(n)&&n>=1&&n<=1000)){$('qm').textContent='اكتبي رقم صحيح من 1 لـ 1000.';return}const v=String($('bs').value);if(v==='0'||v==='-1'||v==='-3'){$('qm').textContent='ضيفي الكتاب لمكتبتك أول، أو اختاري كتاب من القائمة.';return}H.qb=v==='-2'?0:+v;const e=qlAdd(n,lb);qlUI();$('qm').textContent='انسجّل +'+n+(e.bk?' لـ '+e.bk:'');gmUI();rbUI()};
  $('q3').onclick=()=>lg(3,'قراءة-3');$('q7').onclick=()=>lg(7,'قراءة-7');
  $('qmo').onclick=()=>{$('qx').style.display='flex';$('qn').focus()};
  $('qok').onclick=()=>lg(+$('qn').value,'قراءة-أكثر');$('qn').onkeydown=e=>{if(e.key==='Enter')$('qok').onclick()};
- $('qu').onclick=()=>{const e=qlUndo();qlUI();$('qmsg').textContent=e?'تراجعتي عن +'+e.n:'';gmUI();rbUI()};
+ $('qu').onclick=()=>{const e=qlUndo();qlUI();$('qm').textContent=e?'تراجعتي عن +'+e.n:'';gmUI();rbUI()};
 }
 function qlStats(){
  const now=new Date(),ym=ymOf(now),pym=ymOf(new Date(now.getFullYear(),now.getMonth()-1,1)),day=now.getDate();
@@ -186,36 +180,39 @@ function setup(){
  view='home';document.title='رحلة القراءة';
  app.innerHTML=`<div class="rb" id="rb"></div><h1>رحلة القراءة</h1>
  <p class="mut">قسّمي القراءة لمراحل قصيرة. بين كل مرحلة استراحة محترمة، وأي شي بدك تدوري عليه بتسجليه وبتدوري عليه بالاستراحة.</p>
- <div class="card" id="gm"></div><div id="os"></div><div class="card main" id="ns"><h3>جلسة جديدة</h3><label for="bs">شو الكتاب؟</label><select id="bs"></select><div id="nbk"><input id="book" placeholder="اسم الكتاب" style="margin-top:8px"><input id="bpg" type="number" min="0" inputmode="numeric" placeholder="عدد صفحاته (اختياري)" style="margin-top:8px"><button class="ghost big" id="qa2" style="margin-top:8px">أضيفه لمكتبتي بس، بدون جلسة</button></div><p class="msg" id="qm"></p>
- <label for="n">كم مرحلة؟</label>
- <select id="n"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>6</option><option>8</option></select>
- <label for="m">كم دقيقة بالمرحلة؟</label>
- <select id="m"><option>20</option><option selected>25</option><option>30</option><option>40</option></select>
- <p class="mut" id="tot"></p>
- <button class="big" id="st">يلا نبلّش الرحلة</button></div><div class="card tdc" id="td"></div><div class="card qlc" id="ql"></div>
+ <div class="card" id="gm"></div><div id="os"></div><div class="card main" id="ns"><h3>سجّلي قراءتك</h3><label for="bs">شو الكتاب؟</label><select id="bs"></select><div id="nbk"><input id="book" placeholder="اسم الكتاب" style="margin-top:8px"><input id="bpg" type="number" min="0" inputmode="numeric" placeholder="عدد صفحاته (اختياري)" style="margin-top:8px"><button class="ghost big" id="qa2" style="margin-top:8px">أضيفه لمكتبتي بس، بدون جلسة</button></div>
+<div class="qlc" id="qlw"><label>تسجيل سريع (صفحات بدون جلسة)</label><div id="ql"></div></div>
+<p class="msg" id="qm" style="min-height:0;margin:8px 0 0;font-size:.9rem"></p>
+<div class="qlc"><label>أو جلسة بمراحل</label>
+<div style="display:flex;gap:10px"><div style="flex:1"><label for="n">كم مرحلة؟</label><select id="n"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>6</option><option>8</option></select></div><div style="flex:1"><label for="m">كم دقيقة بالمرحلة؟</label><select id="m"><option>20</option><option selected>25</option><option>30</option><option>40</option></select></div></div>
+<p class="mut" id="tot"></p>
+<button class="big" id="st">يلا نبلّش الرحلة</button></div></div><div class="card tdc" id="td"></div>
  
  <button class="ghost big" id="sb" style="margin-top:10px">لوحة الإنجاز</button><button class="ghost big" id="lb" style="margin-top:10px">مكتبتي</button><button class="ghost big" id="nt" style="margin-top:10px">دفتر الفضول</button>`;
  const calc=()=>{const n=+$('n').value,m=+$('m').value,t=n*m+(n-1)*5;$('tot').textContent='المجموع تقريبًا: '+Math.floor(t/60)+' ساعة و'+t%60+' دقيقة، مع الاستراحات.'};
  $('n').onchange=$('m').onchange=calc;calc();
  const bs=$('bs'),open=H.books.filter(b=>b.status!=='done').sort((a,b)=>(a.status==='reading'?0:1)-(b.status==='reading'?0:1));
- open.forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=(b.kind==='explore'?'🔎 ':'')+b.title;bs.append(o)});
+ open.forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=(b.kind==='explore'?'🔎 ':b.kind==='audio'?'🎧 ':'')+b.title;bs.append(o)});
+ const dn=H.books.filter(b=>b.status==='done');if(dn.length){const g=document.createElement('optgroup');g.label='✔ خلصتيها';dn.forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=(b.kind==='explore'?'🔎 ':b.kind==='audio'?'🎧 ':'')+b.title;g.append(o)});bs.append(g)}const o2=document.createElement('option');o2.value='-2';o2.textContent='بدون كتاب (للتسجيل السريع بس)';bs.append(o2);
  const o0=document.createElement('option');o0.value='0';o0.textContent='+ كتاب جديد (بينضاف لمكتبتي)';bs.append(o0);
  const o1=document.createElement('option');o1.value='-1';o1.textContent='🔎 + كتاب استكشاف جديد';bs.append(o1);
+ const o3=document.createElement('option');o3.value='-3';o3.textContent='🎧 + كتاب سماعي جديد (بينضاف لمكتبتي)';bs.append(o3);
  const sel=open.find(b=>b.id===H.sel)||open[0];bs.value=sel?sel.id:0;
- const tg=()=>{const v=String(bs.value);$('nbk').style.display=(v==='0'||v==='-1')?'':'none';const xb=H.books.find(x=>String(x.id)===v);if(v==='-1'||(xb&&xb.kind==='explore')){$('n').value='2';calc()}};bs.onchange=tg;tg();
+ const tg=()=>{const v=String(bs.value);const nw=v==='0'||v==='-1'||v==='-3';$('nbk').style.display=nw?'':'none';$('qlw').style.display=nw?'none':'';$('book').placeholder=v==='-3'?'اسم الكتاب السماعي':'اسم الكتاب';const xb=H.books.find(x=>String(x.id)===v);if(v==='-1'||(xb&&xb.kind==='explore')){$('n').value='2';calc()}};bs.onchange=()=>{tg();const v=+bs.value;if(v>0){H.sel=H.qb=v;DB.save()}else if(v===-2){H.qb=0;DB.save()}};tg();
  $('sb').onclick=stats;$('lb').onclick=lib;$('nt').onclick=notes;gmUI();osUI();rbUI();qlUI();$('qm').textContent=qmsg;qmsg='';
- $('qa2').onclick=()=>{const t=$('book').value.trim();if(!t){$('book').focus();return}const xp=String($('bs').value)==='-1';
-  const b={id:Date.now(),title:t,author:'',total:+$('bpg').value||0,subj:'',status:'want',read:0,mins:0,rating:0,notes:'',start:'',end:'',kind:xp?'explore':'full',ex:xp?mkEx():null};
-  H.books.push(b);DB.save();pushBook(b);qmsg='انضاف "'+t+'" لمكتبتي'+(xp?' بقسم الاستكشاف':'')+'.';setup()};
+ $('qa2').onclick=()=>{const t=$('book').value.trim();if(!t){$('book').focus();return}const xv=String($('bs').value),xp=xv==='-1',au=xv==='-3';
+  const b={id:Date.now(),title:t,author:'',total:+$('bpg').value||0,subj:'',status:'want',read:0,mins:0,rating:0,notes:'',start:'',end:'',kind:xp?'explore':au?'audio':'full',ex:xp?mkEx():null};
+  H.books.push(b);DB.save();pushBook(b);qmsg='انضاف "'+t+'" لمكتبتي'+(xp?' بقسم الاستكشاف':au?' ككتاب سماعي':'')+'.';setup()};
  if(sb){const b=document.createElement('button');b.className='ghost big';b.style.marginTop='10px';
   if(U){b.textContent='تسجيل خروج ('+U.email+')';b.onclick=async()=>{try{await sb.auth.signOut()}catch(e){}U=null;try{localStorage.removeItem('rr_guest')}catch(e){}H={log:[],pd:{},books:[],notes:[],rl:[]};OS=[];S=null;persist();DB.save();login()}}
   else{b.textContent='سجّلي دخول لحفظ بياناتك على الكلاود';b.onclick=()=>login()}
   app.append(b)}
  $('st').onclick=()=>{
+  if(String($('bs').value)==='-2'){$('qm').textContent='اختاري كتاب للجلسة. خيار بدون كتاب للتسجيل السريع بس.';return}
   const bid=+$('bs').value;let bb=H.books.find(x=>x.id===bid);
-  if(!bb){const t=$('book').value.trim(),xp=String($('bs').value)==='-1';if(!t){$('book').focus();return}bb={kind:xp?'explore':'full',ex:xp?mkEx():null,id:Date.now()+1,title:t,author:'',total:+$('bpg').value||0,subj:'',status:'reading',read:0,mins:0,rating:0,notes:'',start:dk(Date.now()),end:''};H.books.push(bb)}
+  if(!bb){const t=$('book').value.trim(),xp=String($('bs').value)==='-1',au=String($('bs').value)==='-3';if(!t){$('book').focus();return}bb={kind:xp?'explore':au?'audio':'full',ex:xp?mkEx():null,id:Date.now()+1,title:t,author:'',total:+$('bpg').value||0,subj:'',status:'reading',read:0,mins:0,rating:0,notes:'',start:dk(Date.now()),end:''};H.books.push(bb)}
   S={book:bb.title,bid:bb.id,n:+$('n').value,m:+$('m').value,b:5,cur:1,pocket:[],pk:0,pages:0,dis:0,mins:0,id:Date.now(),done:0};OS.forEach(pauseS);OS.push(S);
-  if(bb){H.sel=bb.id;bb.status='reading';if(!bb.start)bb.start=dk(Date.now());DB.save();pushBook(bb)}
+  if(bb){H.sel=bb.id;if(bb.status!=='done')bb.status='reading';if(!bb.start)bb.start=dk(Date.now());DB.save();pushBook(bb)}
   try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}
   go('read')};
 }
@@ -337,7 +334,7 @@ function lib(){
  view='lib';document.title='مكتبتي';
  const B=H.books,td=()=>dk(Date.now());
  const card=b=>{const pc=b.total?Math.min(100,Math.round((b.read||0)/b.total*100)):0,hr=Math.round((b.mins||0)/6)/10;
-  return `<div class="card"><div class="cr"><span><b>${esc(b.title)}</b>${b.author||b.subj?'<br><small class="mut">'+esc([b.author,b.subj].filter(Boolean).join(' | '))+'</small>':''}</span><span>${b.rating?'★'.repeat(b.rating):''}</span></div>
+  return `<div class="card"><div class="cr"><span><b>${b.kind==='audio'?'🎧 ':''}${esc(b.title)}</b>${b.author||b.subj?'<br><small class="mut">'+esc([b.author,b.subj].filter(Boolean).join(' | '))+'</small>':''}</span><span>${b.rating?'★'.repeat(b.rating):''}</span></div>
   ${b.total?`<div class="bar"><i style="width:${pc}%"></i></div><p class="mut">${b.read||0} من ${b.total} صفحة (${pc}%) | ${hr} ساعة</p>`:`<p class="mut">${b.read||0} صفحة | ${hr} ساعة</p>`}
   ${b.start?`<p class="mut">بدأتيه: ${b.start}${b.end?' | خلصتيه: '+b.end:''}</p>`:''}${b.notes?`<p>${esc(b.notes)}</p>`:''}
   <div class="row">${b.status!=='done'?`<button data-a="go" data-i="${b.id}">ابدأ جلسة</button>`:''}<button class="ghost" data-a="ed" data-i="${b.id}">تعديل</button></div></div>`};
@@ -349,7 +346,7 @@ function lib(){
  <label for="bt">اسم الكتاب</label><input id="bt"><label for="ba">المؤلف</label><input id="ba">
  <label for="bp">عدد الصفحات</label><input id="bp" type="number" min="0" inputmode="numeric">
  <label for="bj">التصنيف</label><input id="bj" placeholder="مثلًا: تاريخ، فلسفة، شريعة">
- <label for="bkd">نوع القراءة</label><select id="bkd"><option value="full">قراءة كاملة</option><option value="explore">استكشاف: تصفّح وجرّب</option></select>
+ <label for="bkd">نوع القراءة</label><select id="bkd"><option value="full">قراءة كاملة</option><option value="explore">استكشاف: تصفّح وجرّب</option><option value="audio">سماعي: استماع</option></select>
  <label for="bz">الحالة</label><select id="bz"><option value="want">بدي أقراه</option><option value="reading">عم أقراه</option><option value="done">خلصته</option></select>
  <button class="big" id="bsv">إضافة</button></details>
  ${lt==='full'?grp('reading')+grp('want')+grp('done')+(B.some(b=>b.kind!=='explore')?'':'<p class="mut">ما في كتب لسا. ضيفي أول كتاب.</p>'):exg('x')+exg('d')+(B.some(b=>b.kind==='explore')?'':'<p class="mut">ما في كتب استكشاف لسا. ضيفي واحد من "+ كتاب جديد" هون أو من الشاشة الرئيسية.</p>')+exTable()}
@@ -371,10 +368,10 @@ function editBook(id){
  <label for="e6">الحالة</label><select id="e6"><option value="want">بدي أقراه</option><option value="reading">عم أقراه</option><option value="done">خلصته</option></select>
  <label for="e7">تقييمك</label><select id="e7"><option value="0">بدون</option><option value="1">★</option><option value="2">★★</option><option value="3">★★★</option><option value="4">★★★★</option><option value="5">★★★★★</option></select>
  <label for="e9">تاريخ البداية</label><input id="e9" type="date" value="${esc(b.start||'')}"><label for="e10">تاريخ الانتهاء</label><input id="e10" type="date" value="${esc(b.end||'')}">
- <label for="e11">نوع القراءة</label><select id="e11"><option value="full">كاملة</option><option value="explore">استكشاف</option></select><label for="e12">هدف صفحات الاستكشاف</label><input id="e12" type="number" min="1" value="${(b.ex&&b.ex.target)||20}">
+ <label for="e11">نوع القراءة</label><select id="e11"><option value="full">كاملة</option><option value="explore">استكشاف</option><option value="audio">سماعي</option></select><label for="e12">هدف صفحات الاستكشاف</label><input id="e12" type="number" min="1" value="${(b.ex&&b.ex.target)||20}">
  <label for="e8">ملاحظات</label><textarea id="e8" rows="3">${esc(b.notes||'')}</textarea>
  <div class="row"><button id="es">حفظ</button><button class="ghost" id="ex">إلغاء</button></div><button class="ghost big" id="edl">حذف الكتاب</button>`;
- $('e6').value=b.status;$('e11').value=b.kind==='explore'?'explore':'full';$('e7').value=b.rating||0;
+ $('e6').value=b.status;$('e11').value=b.kind==='explore'?'explore':b.kind==='audio'?'audio':'full';$('e7').value=b.rating||0;
  $('ex').onclick=lib;
  $('es').onclick=()=>{const t=$('e1').value.trim();if(!t)return;b.title=t;b.author=$('e2').value.trim();b.total=+$('e3').value||0;b.read=+$('e4').value||0;b.subj=$('e5').value.trim();b.rating=+$('e7').value;b.notes=$('e8').value.trim();b.kind=$('e11').value;if(b.kind==='explore'||b.ex){b.ex=b.ex||mkEx();b.ex.target=+$('e12').value||20}
   const z=$('e6').value;if(z!==b.status){b.status=z;const d=dk(Date.now());if(z==='reading'&&!b.start)b.start=d;if(z==='done'&&!b.end)b.end=d}

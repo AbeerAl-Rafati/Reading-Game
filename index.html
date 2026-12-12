@@ -62,6 +62,7 @@ li{justify-content:space-between}li.g b{color:var(--ok)}li.b b{color:var(--bad)}
 .tb{width:100%;border-collapse:collapse;font-size:.85rem}.tb th,.tb td{border:1px solid var(--line);padding:6px 8px;text-align:center}.tb th{background:var(--card);color:var(--mut)}.tb td:first-child{text-align:start;min-width:90px}
 .qbt{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 4px;line-height:1.35}.qbt b{font-size:1.1rem}.qbt small{font-weight:400;font-size:.75rem;opacity:.85}
 #app:has(#dayw){max-width:1400px}.dtool{margin-top:8px}.dtool .ghost{padding:6px 14px;font-size:.9rem}.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:2px solid var(--line);border-radius:14px;background:var(--card);margin-top:10px}.dt{border-collapse:separate;border-spacing:0;width:100%;min-width:560px;font-size:.95rem}.dt th,.dt td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}.dt th{font-weight:700;white-space:nowrap}.dt td:nth-child(n+3),.dt th:nth-child(n+3){text-align:center;white-space:nowrap}.dt td:first-child,.dt th:first-child{position:sticky;inset-inline-start:0;background:var(--card);white-space:nowrap}.dt tr.mh td{position:static;background:var(--bg);font-weight:700;white-space:normal}.dt tr.mh span{font-weight:400;color:var(--mut);font-size:.85rem;margin-inline-start:8px}.dt tr.z td{opacity:.55}.dt td small{color:var(--mut)}
+.qdr{display:flex;gap:8px;align-items:center;margin-top:6px}.qdr input{flex:1;padding:6px 10px;font-size:.95rem}
 .mdr{display:flex;gap:8px;margin-top:6px}.mdr button{flex:1;padding:7px 4px;font-size:.9rem}
 .main{border:3px solid var(--acc);padding:16px;margin-top:14px}.main h3{margin:0 0 4px;font-size:1.35rem}.main .big{margin-top:16px;padding:18px;font-size:1.25rem}
 .tdc{padding:10px 12px;margin-top:10px}.tdc .cr{margin-bottom:6px}.tdc .st{gap:8px}.tdc .st div{padding:5px 4px;font-size:.85rem}.tdc .st b{font-size:1.3rem}.tdc .big{margin-top:8px;padding:6px;font-size:.9rem}
@@ -91,7 +92,7 @@ async function pull(){if(!sb||!U)return;try{const{data,error}=await sb.from('ses
  try{const r=await sb.from('books').select('id,data');if(!r.error){const have=new Set(r.data.map(x=>x.id));r.data.forEach(x=>{const i=H.books.findIndex(y=>y.id===x.id);if(i<0)H.books.push(x.data);else H.books[i]=x.data});DB.save();const loc=H.books.filter(b=>!have.has(b.id));if(loc.length)await sb.from('books').upsert(loc.map(b=>({id:b.id,data:b,user_id:U.id})),{onConflict:'user_id,id'})}}catch(e){}
  try{const r=await sb.from('notes').select('id,data');if(!r.error){const have=new Set(r.data.map(x=>x.id));r.data.forEach(x=>{const i=H.notes.findIndex(y=>y.id===x.id);if(i<0)H.notes.push(x.data);else H.notes[i]=x.data});DB.save();const loc=H.notes.filter(n=>!have.has(n.id));if(loc.length)await sb.from('notes').upsert(loc.map(n=>({id:n.id,data:n,user_id:U.id})),{onConflict:'user_id,id'})}}catch(e){}
  try{const r=await sb.from('reading_log').select('id,data');if(!r.error){const have=new Set(r.data.map(x=>x.id));r.data.forEach(x=>{const i=H.rl.findIndex(y=>y.id===x.id);if(i<0)H.rl.push(x.data);else H.rl[i]=x.data});DB.save();const loc=H.rl.filter(e=>!have.has(e.id));if(loc.length)await sb.from('reading_log').upsert(loc.map(e=>({id:e.id,data:e,user_id:U.id})),{onConflict:'user_id,id'})}}catch(e){}}
-const bpt={};const MDN={paper:'📖 ورقي',audio:'🎧 سماعي',quick:'⚡ سريع'},MDI={paper:'📖',audio:'🎧',quick:'⚡'};
+const bpt={};let qdate='';const MDN={paper:'📖 ورقي',audio:'🎧 سماعي',quick:'⚡ سريع'},MDI={paper:'📖',audio:'🎧',quick:'⚡'};
 function modesLn(b){const r=b.rm||{},a=r.audio||0,q=r.quick||0;if(!(a>0||q>0))return '';const p=Math.max(0,(b.read||0)-a-q);return '<p class="mut">'+[p>0?MDI.paper+' '+p:'',a>0?MDI.audio+' '+a:'',q>0?MDI.quick+' '+q:''].filter(Boolean).join(' | ')+' صفحة</p>'}
 function pushBook(b){if(!sb||!U)return;clearTimeout(bpt[b.id]);bpt[b.id]=setTimeout(async()=>{try{await sb.from('books').upsert({id:b.id,data:b,user_id:U.id},{onConflict:'user_id,id'})}catch(e){}},600)}
 function bookPages(d){if(!d||view!=='session'||!S||!S.bid)return;const b=H.books.find(x=>x.id===S.bid);if(!b)return;b.read=Math.max(0,(b.read||0)+d);const mk=S.md||'paper';if(mk!=='paper'){b.rm=b.rm||{};b.rm[mk]=Math.max(0,(b.rm[mk]||0)+d)}if(b.total&&b.read>=b.total&&b.status!=='done'&&b.kind!=='explore'){b.status='done';b.end=dk(Date.now())}pushBook(b)}
@@ -102,14 +103,16 @@ function syncPocket(){let ch=0;OS.forEach(X=>(X.pocket||[]).forEach(it=>{if(!it.
 function bookMins(X){const b=H.books.find(y=>y.id===X.bid);if(b){b.mins=(b.mins||0)+X.m;pushBook(b)}}
 /* ===== تسجيل سريع ===== */
 function pushRL(e){if(!sb||!U)return;clearTimeout(bpt['r'+e.id]);bpt['r'+e.id]=setTimeout(async()=>{try{await sb.from('reading_log').upsert({id:e.id,data:e,user_id:U.id},{onConflict:'user_id,id'})}catch(er){}},600)}
-function qlAdd(n,lb){const now=Date.now(),b=H.books.find(x=>x.id===H.qb);
- const e={id:now+Math.floor(Math.random()*1000),t:now,d:dk(now),n:n,bid:b?b.id:0,bk:b?b.title:'',lb:lb,md:H.rm||'paper'};
- if(b){e.bs={s:b.status,st:b.start||'',en:b.end||''};b.read=(b.read||0)+n;if(e.md!=='paper'){b.rm=b.rm||{};b.rm[e.md]=(b.rm[e.md]||0)+n}if(b.status==='want'){b.status='reading';if(!b.start)b.start=e.d}
+function qlAdd(n,lb,d,mn){const now=Date.now(),b=H.books.find(x=>x.id===H.qb),dd=d||dk(now),pp=dd.split('-'),tt=dd!==dk(now)?new Date(+pp[0],+pp[1]-1,+pp[2],12).getTime()+now%3600000:now;
+ const e={id:now+Math.floor(Math.random()*1000),t:tt,d:dd,n:n,bid:b?b.id:0,bk:b?b.title:'',lb:lb,md:H.rm||'paper'};
+ if(b){e.bs={s:b.status,st:b.start||'',en:b.end||''};b.read=(b.read||0)+n;if(e.md!=='paper'){b.rm=b.rm||{};b.rm[e.md]=(b.rm[e.md]||0)+n}if(b.status==='want'){b.status='reading';if(!b.start)b.start=e.d}if(b.start&&e.d<b.start)b.start=e.d;
   if(b.total&&b.read>=b.total&&b.status!=='done'&&b.kind!=='explore'){b.status='done';b.end=e.d}pushBook(b)}
- H.rl.push(e);addPages(n);DB.save();pushRL(e);return e}
-function qlUndo(){const t=dk(Date.now()),es=H.rl.filter(e=>e.d===t).sort((a,b)=>a.t-b.t),e=es[es.length-1];if(!e)return null;
- H.rl=H.rl.filter(x=>x.id!==e.id);addPages(-e.n);
- const b=H.books.find(x=>x.id===e.bid);if(b){b.read=Math.max(0,(b.read||0)-e.n);if(b.rm&&e.md&&e.md!=='paper')b.rm[e.md]=Math.max(0,(b.rm[e.md]||0)-e.n);if(e.bs){b.status=e.bs.s;b.start=e.bs.st;b.end=e.bs.en}pushBook(b)}
+ if(mn>0){const lr={id:e.id,t:tt,book:b?b.title:'',mins:mn,pages:0,dis:0,pk:0,stages:0};H.log.push(lr);e.lg=lr.id;e.mn=mn;if(b){b.mins=(b.mins||0)+mn;pushBook(b)}push([lr])}
+ H.rl.push(e);addPages(n,dd);DB.save();pushRL(e);return e}
+function qlUndo(day){const t=day||dk(Date.now()),es=H.rl.filter(e=>e.d===t).sort((a,b)=>a.id-b.id),e=es[es.length-1];if(!e)return null;
+ H.rl=H.rl.filter(x=>x.id!==e.id);addPages(-e.n,e.d);
+ if(e.lg){H.log=H.log.filter(x=>x.id!==e.lg);if(sb&&U)try{sb.from('sessions').delete().eq('id',e.lg).then(()=>{},()=>{})}catch(er){}}
+ const b=H.books.find(x=>x.id===e.bid);if(b){b.read=Math.max(0,(b.read||0)-e.n);if(e.mn)b.mins=Math.max(0,(b.mins||0)-e.mn);if(b.rm&&e.md&&e.md!=='paper')b.rm[e.md]=Math.max(0,(b.rm[e.md]||0)-e.n);if(e.bs){b.status=e.bs.s;b.start=e.bs.st;b.end=e.bs.en}pushBook(b)}
  DB.save();if(sb&&U)try{sb.from('reading_log').delete().eq('id',e.id).then(()=>{},()=>{})}catch(er){}return e}
 function dayOk(i){const k=dk(ago(i));return (H.pd[k]||0)>0||H.log.some(x=>x.mins>0&&dk(x.t)===k)}
 function streakNow(){let s=0;for(let i=0;i<800;i++){if(dayOk(i))s++;else if(i>0)break}return s}
@@ -117,16 +120,18 @@ function streakBest(){const ds=new Set();Object.keys(H.pd).forEach(k=>{if(H.pd[k
 function readToday(){const t=dk(Date.now());return (H.pd[t]||0)>0||H.log.some(x=>x.mins>0&&dk(x.t)===t)}
 function dayWord(n){return n===1?'يوم واحد':n===2?'يومين':n<=10?n+' أيام':n+' يوم'}
 function rbUI(){const el=$('rb');if(!el)return;if(readToday()){el.className='rb g';el.textContent='🔥 سلسلتك الحالية: '+dayWord(streakNow())+' متتالية. كمّلي هيك!'}else{el.className='rb w';el.textContent='ما سجّلت قراءة اليوم، الحد الأدنى 3 صفحات'}}
-function qlUI(){const el=$('ql');if(!el)return;const t=dk(Date.now()),es=H.rl.filter(e=>e.d===t).sort((a,b)=>a.t-b.t),tot=H.pd[t]||0;
+function qlUI(){const el=$('ql');if(!el)return;const td=dk(Date.now()),qd=(qdate&&qdate<=td)?qdate:td,es=H.rl.filter(e=>e.d===qd).sort((a,b)=>a.id-b.id);
  const hm=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
- el.innerHTML=`<div class="row"><button class="qbt" id="q3"><b>3 صفحات</b><small>قراءة-3</small></button><button class="qbt" id="q7"><b>7 صفحات</b><small>قراءة-7</small></button><button class="qbt" id="qmo"><b>أكثر من 7</b><small>قراءة-أكثر</small></button></div>
- <div class="pk" id="qx" style="display:none;margin-top:10px"><input id="qn" type="number" min="1" max="1000" inputmode="numeric" placeholder="كم صفحة بالضبط؟"><button id="qok">تأكيد</button></div>
-<div class="qlr">${es.length?`<details><summary>تسجيلات اليوم (${es.length})</summary><ul>${es.map(e=>`<li><span>${MDI[e.md||'paper']||''} +${e.n} | ${esc(e.bk||'بدون كتاب')} | ${hm(e.t)}</span><b>${esc(e.lb)}</b></li>`).join('')}</ul></details>`:'<span style="flex:1"></span>'}<button class="ghost" id="qu" ${es.length?'':'disabled'}>↩ تراجع${es.length?' (+'+es[es.length-1].n+')':''}</button></div>`;
- const lg=(n,lb)=>{if(!(Number.isInteger(n)&&n>=1&&n<=1000)){$('qm').textContent='اكتبي رقم صحيح من 1 لـ 1000.';return}const v=String($('bs').value);if(v==='0'||v==='-1'){$('qm').textContent='ضيفي الكتاب لمكتبتك أول، أو اختاري كتاب من القائمة.';return}H.qb=v==='-2'?0:+v;const e=qlAdd(n,lb);qlUI();$('qm').textContent='انسجّل +'+n+(e.bk?' لـ '+e.bk:'')+' ('+MDN[e.md||'paper']+')';gmUI();rbUI()};
+ el.innerHTML=`<div class="qdr"><label for="qd" style="margin:0;white-space:nowrap">📅 تاريخ القراءة</label><input id="qd" type="date" value="${qd}" max="${td}"></div>
+ <div class="row" style="margin-top:8px"><button class="qbt" id="q3"><b>3 صفحات</b><small>قراءة-3</small></button><button class="qbt" id="q7"><b>7 صفحات</b><small>قراءة-7</small></button><button class="qbt" id="qmo"><b>أكثر من 7</b><small>قراءة-أكثر</small></button></div>
+ <div class="pk" id="qx" style="display:none;margin-top:10px;flex-wrap:wrap"><input id="qn" type="number" min="1" max="1000" inputmode="numeric" placeholder="كم صفحة بالضبط؟" style="flex:1 1 40%;min-width:110px"><input id="qmn" type="number" min="0" max="600" inputmode="numeric" placeholder="دقايق (اختياري)" style="flex:1 1 40%;min-width:110px"><button id="qok">تأكيد</button></div>
+<div class="qlr">${es.length?`<details><summary>تسجيلات ${qd===td?'اليوم':qd} (${es.length})</summary><ul>${es.map(e=>`<li><span>${MDI[e.md||'paper']||''} +${e.n} | ${esc(e.bk||'بدون كتاب')} | ${e.d===td?hm(e.t):e.d}</span><b>${esc(e.lb)}</b></li>`).join('')}</ul></details>`:'<span style="flex:1"></span>'}<button class="ghost" id="qu" ${es.length?'':'disabled'}>↩ تراجع${es.length?' (+'+es[es.length-1].n+')':''}</button></div>`;
+ const lg=(n,lb,mn)=>{mn=Number.isInteger(mn)&&mn>0&&mn<=600?mn:0;if(!(Number.isInteger(n)&&n>=1&&n<=1000)){$('qm').textContent='اكتبي رقم صحيح من 1 لـ 1000.';return}const v=String($('bs').value);if(v==='0'||v==='-1'){$('qm').textContent='ضيفي الكتاب لمكتبتك أول، أو اختاري كتاب من القائمة.';return}H.qb=v==='-2'?0:+v;const e=qlAdd(n,lb,qd,mn);qlUI();$('qm').textContent='انسجّل +'+n+(e.bk?' لـ '+e.bk:'')+' ('+MDN[e.md||'paper']+')'+(qd!==td?' بتاريخ '+qd:'')+(mn?' | '+mn+' دقيقة':'');gmUI();rbUI()};
  $('q3').onclick=()=>lg(3,'قراءة-3');$('q7').onclick=()=>lg(7,'قراءة-7');
  $('qmo').onclick=()=>{$('qx').style.display='flex';$('qn').focus()};
- $('qok').onclick=()=>lg(+$('qn').value,'قراءة-أكثر');$('qn').onkeydown=e=>{if(e.key==='Enter')$('qok').onclick()};
- $('qu').onclick=()=>{const e=qlUndo();qlUI();$('qm').textContent=e?'تراجعتي عن +'+e.n:'';gmUI();rbUI()};
+ $('qok').onclick=()=>lg(+$('qn').value,'قراءة-أكثر',parseInt($('qmn').value,10)||0);$('qn').onkeydown=$('qmn').onkeydown=e=>{if(e.key==='Enter')$('qok').onclick()};
+ $('qd').onchange=()=>{const v=$('qd').value;qdate=(v&&v<=td&&v!==td)?v:'';qlUI()};
+ $('qu').onclick=()=>{const e=qlUndo(qd);qlUI();$('qm').textContent=e?'تراجعتي عن +'+e.n:'';gmUI();rbUI()};
 }
 function qlStats(){
  const now=new Date(),ym=ymOf(now),pym=ymOf(new Date(now.getFullYear(),now.getMonth()-1,1)),day=now.getDate();
@@ -147,7 +152,7 @@ const mIdx=ym=>{const a=ym.split('-');return +a[0]*12+(+a[1])-1};
 const goalFor=ym=>GOAL.base+GOAL.step*Math.max(0,mIdx(ym)-mIdx(GOAL.start));
 const mPages=ym=>Object.keys(H.pd).reduce((a,k)=>k.startsWith(ym+'-')?a+H.pd[k]:a,0);
 let pt=null;
-function addPages(k){const t=dk(Date.now());const bf=H.pd[t]||0;H.pd[t]=Math.max(0,bf+k);const dd=H.pd[t]-bf;bookPages(dd);sessPages(dd);DB.save();if(sb&&U){clearTimeout(pt);pt=setTimeout(async()=>{try{await sb.from('page_days').upsert({d:t,n:H.pd[t]||0,user_id:U.id},{onConflict:'user_id,d'})}catch(e){}},500)}return dd}
+function addPages(k,day){const t=day||dk(Date.now());const bf=H.pd[t]||0;H.pd[t]=Math.max(0,bf+k);const dd=H.pd[t]-bf;bookPages(dd);sessPages(dd);DB.save();if(sb&&U){clearTimeout(pt);pt=setTimeout(async()=>{try{await sb.from('page_days').upsert({d:t,n:H.pd[t]||0,user_id:U.id},{onConflict:'user_id,d'})}catch(e){}},500)}return dd}
 function sessPages(d){if(!d||view!=='session'||!S)return;S.sp=Math.max(0,(S.sp||0)+d);S.stp=Math.max(0,(S.stp||0)+d)}
 function pcUI(){const ym=ymOf(new Date()),c=mPages(ym),g=goalFor(ym);if($('pc'))$('pc').textContent=c+' / '+g;if($('pb'))$('pb').style.width=Math.min(100,c/g*100)+'%';
  if($('sc')&&S){$('sc').textContent=S.sp||0;$('sd').textContent='هالمرحلة: '+(S.stp||0)+' | باقي لهدف الشهر: '+Math.max(0,g-c);$('pm').textContent=(S.hist&&S.hist.length)?'↩ تراجع عن '+S.hist[S.hist.length-1]:'↩ تراجع'}}
@@ -176,7 +181,45 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(s/60))+':'+pad(s%60)};
 const cheer=['عادي، الشرود بصير. رجعتي، وهاد المهم.','كمّلي من آخر سطر، ولا تبدّي من الأول.','دقيقة وحدة بس وبترجع التركيز.','سجّلي اللي شغل بالك بالجيب وكمّلي.','شاطرة، لاحظتي حالك وهاد نص الشغل.'];
 const trees=['🌱','🌿','🪴','🌳','🌳'];
-function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach((d,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=660+i*110;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start(a.currentTime+d);o.stop(a.currentTime+d+.18)})}catch(e){}}
+let AC=null,SCH={end:0,n:[]},KA=null;
+function acx(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume();return AC}catch(e){return null}}
+function toneAt(a,t0){const ns=[];[0,.25,.5].forEach((d,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=660+i*110;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start(t0+d);o.stop(t0+d+.18);ns.push(o)});return ns}
+function beep(){const a=acx();if(!a)return;try{toneAt(a,a.currentTime)}catch(e){}}
+function kaStart(a){if(KA)return;try{const o=a.createOscillator(),g=a.createGain();o.frequency.value=30;g.gain.value=.001;o.connect(g);g.connect(a.destination);o.start();KA=o}catch(e){}}
+function kaStop(){if(KA){try{KA.stop()}catch(e){}KA=null}}
+function schCancel(){if(SCH.end>Date.now())SCH.n.forEach(o=>{try{o.stop()}catch(e){}});SCH={end:0,n:[]}}
+function sched(){const X=OS.find(x=>!x.paused&&(x.ph==='read'||x.ph==='break'));
+ if(!X){schCancel();kaStop();return}
+ if(SCH.end===X.end)return;
+ const a=acx();if(!a||a.state!=='running')return;
+ schCancel();
+ try{SCH={end:X.end,n:toneAt(a,a.currentTime+Math.max(0,(X.end-Date.now())/1000))}}catch(e){}
+ kaStart(a)}
+document.addEventListener('pointerdown',()=>{acx()},{passive:true});
+/* ===== تنبيه Push حتى لو سكّرتي المتصفح ===== */
+let PUSH_ON=(()=>{try{return localStorage.getItem('rr_push')==='1'&&typeof Notification!=='undefined'&&Notification.permission==='granted'}catch(e){return false}})(),ALR={id:0,end:0};
+const pushSupported=()=>('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
+function b64u(t){const r=atob((t+'='.repeat((4-t.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/')),o=new Uint8Array(r.length);for(let i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+async function pushKey(){const r=await fetch(SB_URL+'/functions/v1/timer-push?pk=1',{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}}),j=await r.json();if(!j.key)throw new Error('nokey');return j.key}
+async function pushEnable(){
+ if(!pushSupported())return 'المتصفح هاد ما بيدعم التنبيهات.';
+ if(!sb||!U)return 'لازم تسجّلي دخول بحسابك أول.';
+ if(await Notification.requestPermission()!=='granted')return 'ما انعطى إذن للتنبيهات. فعّليه من إعدادات الموقع.';
+ const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+ if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(await pushKey())});
+ const{error}=await sb.from('push_subs').upsert({user_id:U.id,endpoint:sub.endpoint,sub:sub.toJSON()},{onConflict:'user_id,endpoint'});
+ if(error)return 'صار خطأ: '+error.message;
+ try{localStorage.setItem('rr_push','1')}catch(e){}PUSH_ON=true;alSync();return 'تم. التنبيه بيوصلك حتى لو سكّرتي المتصفح.'}
+async function pushDisable(){
+ try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){if(sb&&U)await sb.from('push_subs').delete().eq('user_id',U.id).eq('endpoint',sub.endpoint);await sub.unsubscribe()}}catch(e){}
+ try{localStorage.removeItem('rr_push')}catch(e){}PUSH_ON=false;
+ if(sb&&U&&ALR.id){const id=ALR.id;ALR={id:0,end:0};try{await sb.from('timer_alerts').delete().eq('user_id',U.id).eq('id',id)}catch(e){}}}
+function alSync(){if(!PUSH_ON||!sb||!U)return;
+ const X=OS.find(x=>!x.paused&&(x.ph==='read'||x.ph==='break'));
+ if(ALR.id&&(!X||ALR.id!==X.id)){const id=ALR.id;ALR={id:0,end:0};sb.from('timer_alerts').delete().eq('user_id',U.id).eq('id',id).then(()=>{},()=>{})}
+ if(!X||(ALR.id===X.id&&ALR.end===X.end))return;
+ ALR={id:X.id,end:X.end};const rd=X.ph==='read';
+ sb.from('timer_alerts').upsert({user_id:U.id,id:X.id,end_at:new Date(X.end).toISOString(),title:rd?'خلصت المرحلة '+X.cur+' من '+X.n+' 🎉':'خلصت الاستراحة ☕',body:rd?(X.book+' - '+(X.cur===X.n?'آخر مرحلة، يلا نختم الجلسة':'يلا استراحة '+X.b+' دقايق')):('يلا نكمّل '+X.book),sent:false},{onConflict:'user_id,id'}).then(()=>{},()=>{})}
 
 function setup(){
  view='home';document.title='رحلة القراءة';
@@ -189,7 +232,8 @@ function setup(){
 <div class="qlc"><label>أو جلسة بمراحل</label>
 <div style="display:flex;gap:10px"><div style="flex:1"><label for="n">كم مرحلة؟</label><select id="n"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>6</option><option>8</option></select></div><div style="flex:1"><label for="m">كم دقيقة بالمرحلة؟</label><select id="m"><option>20</option><option selected>25</option><option>30</option><option>40</option></select></div></div>
 <p class="mut" id="tot"></p>
-<button class="big" id="st">يلا نبلّش الرحلة</button></div></div><div class="card tdc" id="td"></div>
+<button class="big" id="st">يلا نبلّش الرحلة</button>
+<button class="ghost" id="pnb" style="margin-top:10px;padding:6px 14px;font-size:.9rem;width:100%"></button><p class="mut" id="pns" style="margin:4px 0 0;font-size:.85rem"></p></div></div><div class="card tdc" id="td"></div>
  
  <button class="ghost big" id="sb" style="margin-top:10px">لوحة الإنجاز</button><button class="ghost big" id="lb" style="margin-top:10px">مكتبتي</button><button class="ghost big" id="nt" style="margin-top:10px">دفتر الفضول</button>`;
  const calc=()=>{const n=+$('n').value,m=+$('m').value,t=n*m+(n-1)*5;$('tot').textContent='المجموع تقريبًا: '+Math.floor(t/60)+' ساعة و'+t%60+' دقيقة، مع الاستراحات.'};
@@ -202,7 +246,9 @@ function setup(){
  const sel=open.find(b=>b.id===H.sel)||open[0];bs.value=sel?sel.id:0;
  const tg=()=>{const v=String(bs.value);$('nbk').style.display=(v==='0'||v==='-1')?'':'none';$('qlw').style.display=(v==='0'||v==='-1')?'none':'';const xb=H.books.find(x=>String(x.id)===v);if(v==='-1'||(xb&&xb.kind==='explore')){$('n').value='2';calc()}};bs.onchange=()=>{tg();const v=+bs.value;if(v>0){H.sel=H.qb=v;DB.save()}else if(v===-2){H.qb=0;DB.save()}};tg();
  const mdUI=()=>{$('mdr').innerHTML=Object.keys(MDN).map(k=>`<button class="${(H.rm||'paper')===k?'':'ghost'}" data-m="${k}">${MDN[k]}</button>`).join('')};$('mdr').onclick=e=>{const k=e.target&&e.target.dataset&&e.target.dataset.m;if(k){H.rm=k;DB.save();mdUI()}};mdUI();
- $('sb').onclick=stats;$('lb').onclick=lib;$('nt').onclick=notes;gmUI();osUI();rbUI();qlUI();$('qm').textContent=qmsg;qmsg='';
+ const pnUI=()=>{const b=$('pnb');if(!pushSupported()){b.style.display='none';return}b.textContent=PUSH_ON?'🔔 التنبيه شغّال (دوسي لإيقافه)':'🔔 فعّلي التنبيه حتى لو سكّرتي المتصفح'};
+ $('pnb').onclick=async()=>{const m=$('pns');m.textContent='لحظة...';try{if(PUSH_ON){await pushDisable();m.textContent='تم إيقاف التنبيه.'}else m.textContent=await pushEnable()}catch(e){m.textContent='ما زبط التفعيل. تأكدي من الـ Edge Function ومن رفع ملف sw.js.'}pnUI()};pnUI();
+ $('sb').onclick=stats;$('lb').onclick=lib;$('nt').onclick=notes;gmUI();osUI();qdate='';rbUI();qlUI();$('qm').textContent=qmsg;qmsg='';
  $('qa2').onclick=()=>{const t=$('book').value.trim();if(!t){$('book').focus();return}const xp=String($('bs').value)==='-1';
   const b={id:Date.now(),title:t,author:'',total:+$('bpg').value||0,subj:'',status:'want',read:0,mins:0,rating:0,notes:'',start:'',end:'',kind:xp?'explore':'full',ex:xp?mkEx():null};
   H.books.push(b);DB.save();pushBook(b);qmsg='انضاف "'+t+'" لمكتبتي'+(xp?' بقسم الاستكشاف':'')+'.';setup()};
@@ -292,10 +338,11 @@ function tick(){
   const rem=X.end-Date.now(),e=$('os'+X.id);
   if(e)e.textContent=lab(X);
   if(X===keep&&vis){const tm=$('tm');if(tm)tm.textContent=fmt(rem);const bf=$('bf');if(bf){const tot=(X.ph==='read'?X.m:X.b)*60000;bf.style.width=Math.min(100,(1-rem/tot)*100)+'%'}document.title=fmt(rem)+' | '+(X.ph==='read'?'اقرأي':'استراحة')}
-  if(rem<=0&&!X.fired){X.fired=1;beep();
+  if(rem<=0&&!X.fired){X.fired=1;if(!(SCH.end===X.end&&AC&&AC.state==='running'))beep();
    if(X.ph==='read'){S=X;S.mins+=S.m;S.done++;bookMins(S);saveSess();setPh(S.cur===S.n?'last':'break');S=keep;if(X===keep)rk=1;else ro=1}
    else if(X===keep&&vis&&$('nx'))$('nx').textContent='خلصت الاستراحة، يلا نكمّل'}}
  if(rk&&vis)render();else if(ro||rk)osUI();
+ sched();alSync();
  if(Date.now()-lp>3000){lp=Date.now();persist()}
 }
 function finish(){
@@ -486,7 +533,7 @@ let lp=0;
 function persist(){try{localStorage.setItem('rr_s',OS.length?JSON.stringify({os:OS,cur:S?S.id:null,v:view}):'')}catch(e){}}
 function restore(){try{const j=localStorage.getItem('rr_s');if(!j)return false;let x=JSON.parse(j);if(x&&x.ph)x={os:[x],cur:x.id,v:'session'};if(!x||!Array.isArray(x.os))return false;OS=x.os.filter(o=>o&&o.id&&o.ph&&o.ph!=='done');if(!OS.length)return false;S=OS.find(o=>o.id===x.cur)||null;if(S&&x.v==='session'){render();tick();return true}setup();tick();return true}catch(e){return false}}
 const boot=()=>{const r=restore();syncPocket();if(!r)setup()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)persist();else tick()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){sched();alSync();persist()}else{tick();try{if(OS.some(x=>!x.paused&&(x.ph==='read'||x.ph==='break')))navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}});
 addEventListener('pagehide',persist);
 function login(){
  view='login';document.title='رحلة القراءة';
@@ -525,6 +572,7 @@ function newpass(){view='login';document.title='رحلة القراءة';
    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
    say('تم تغيير كلمة السر.');await pull();boot()}catch(e){say('ما في اتصال بالإنترنت.')}}}
 setInterval(tick,500);
+try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 (async()=>{
  if(!sb){boot();return}
  try{const{data}=await sb.auth.getSession();U=data.session?data.session.user:null}catch(e){}

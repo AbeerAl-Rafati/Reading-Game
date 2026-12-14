@@ -1,946 +1,585 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>قارئ الكتب والمقالات</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Readex+Pro:wght@400;600&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>رحلة القراءة</title>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#f3f1ec; --panel:#fbfaf7; --ink:#23262b; --muted:#6b6f76; --line:#ddd9cf;
-  --accent:#1f5f5b; --accent-ink:#fff; --hl:#d6ece8; --warn:#9a3b2e;
-}
-@media (prefers-color-scheme: dark){
-  :root{ --bg:#15181b; --panel:#1d2124; --ink:#e7e5df; --muted:#9a9da3; --line:#2f3438;
-    --accent:#6cc4bb; --accent-ink:#0f1b1a; --hl:#23403d; --warn:#e58d7d; --muted:#9a9da3; }
-}
+:root{--bg:#e4eeec;--card:#f7fbfa;--ink:#14383f;--mut:#5d7a7f;--acc:#e8a23a;--accInk:#3a2600;--line:#c5d8d5;--ok:#2e7d4f;--bad:#b5432e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f2226;--card:#16323a;--ink:#e3f0ee;--mut:#8fb0b4;--acc:#f0b04c;--line:#25474f;--ok:#6fd49a;--bad:#f08a76}}
+:root[data-theme="dark"]{--bg:#0f2226;--card:#16323a;--ink:#e3f0ee;--mut:#8fb0b4;--acc:#f0b04c;--line:#25474f;--ok:#6fd49a;--bad:#f08a76}
 *{box-sizing:border-box}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font-family:'Readex Pro',system-ui,sans-serif;min-height:100vh;padding-bottom:150px}
-.wrap{max-width:760px;margin:0 auto;padding:16px}
-h1{font-size:1.25rem;margin:8px 0 14px}
-.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-input[type=text]{flex:1;min-width:180px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;direction:ltr;text-align:left}
-button,select{font:inherit;color:var(--ink)}
-button{padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer}
-button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-button:focus-visible,input:focus-visible,select:focus-visible,.chunk:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-button:disabled{opacity:.5;cursor:default}
-select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);max-width:100%}
-.msg{margin-top:10px;font-size:.9rem;color:var(--muted)}
-.msg.err{color:var(--warn)}
-.tabs{display:flex;gap:6px;margin-bottom:10px}
-.tabs button{flex:1}
-.tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-#recent .item{display:flex;gap:6px;margin-top:6px}
-#recent .item .open{flex:1;text-align:right}
-#recent .item button:not(.open){padding:6px 10px;font-size:.85rem}
-#recent .toggleArch{margin-top:8px;font-size:.85rem}
-#recent small{color:var(--muted);display:block}
-#bookTitle{font-size:1.05rem;font-weight:600;margin:0 0 4px}
-#reader{font-family:'Amiri','Traditional Arabic',serif;line-height:2.2}
-.chunk{padding:6px 10px;border-radius:8px;cursor:pointer;margin:2px 0}
-.chunk.past{opacity:.55}
-.chunk.cur{background:var(--hl);outline:1px solid var(--accent)}
-.chunk.foot{font-size:.82em;opacity:.65;border-inline-start:3px solid var(--line);font-family:'Readex Pro',system-ui,sans-serif;line-height:1.9}
-.chunk.foot.skipped{opacity:.4}
-details.pg{margin-top:10px}
-details.pg > summary{cursor:pointer;font-family:'Readex Pro',system-ui,sans-serif;font-size:.62em;font-weight:600;padding:8px 12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--muted)}
-details.pg.curpg > summary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-details.pg[open] > summary{margin-bottom:6px}
-.chunk.head{font-weight:700;font-size:1.15em;margin-top:12px}
-#tocList{max-height:50vh;overflow:auto;margin-top:8px}
-#tocList button{display:block;width:100%;text-align:right;margin-top:5px}
-#tocList small{color:var(--muted)}
-input[type=number]{width:84px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
-.chunk.mark::after{content:" 🔖"}
-.dock{position:fixed;inset:auto 0 0 0;background:var(--panel);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
-.dock .in{max-width:760px;margin:0 auto}
-.dock input[type=range]{width:100%}
-.ctl{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:6px}
-.ctl label{font-size:.85rem;color:var(--muted);display:flex;gap:6px;align-items:center}
-.pos{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted)}
-.marks button{margin:4px 0 0 4px;padding:5px 10px;font-size:.85rem}
-.hide{display:none}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Tajawal,Tahoma,sans-serif;line-height:1.7;min-height:100vh}
+#app{max-width:460px;margin:0 auto;padding:22px 18px 40px}
+h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;margin:0}
+h1{font-size:2.6rem;line-height:1.1}
+h2{font-size:1.7rem}
+h3{margin:22px 0 4px;font-size:1.05rem}
+p{margin:6px 0}
+.mut{color:var(--mut)}
+label{display:block;margin:16px 0 4px;font-weight:700}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 12px}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:700 1.1rem Tajawal,sans-serif;background:var(--acc);color:var(--accInk);border:0;border-radius:12px;padding:12px 22px;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.big{width:100%;margin-top:22px;padding:15px}
+.row{display:flex;gap:10px;margin-top:14px}.row button{flex:1}
+.top{display:flex;justify-content:space-between;color:var(--mut);font-weight:700}
+.tree{font-size:4.2rem;text-align:center;margin-top:14px;line-height:1}
+.time{font-family:Lalezar,Tajawal,sans-serif;font-size:5.6rem;text-align:center;line-height:1.1;direction:ltr}
+.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.trail{display:flex;justify-content:space-between;margin:18px 0 6px}
+.nd{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:.9rem;color:var(--mut)}
+.nd.done{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.nd.cur{border-color:var(--acc);color:var(--ink);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 30%,transparent)}
+.pk{display:flex;gap:8px}.pk button{padding:10px 16px}
+ul{list-style:none;padding:0;margin:10px 0 0}
+li{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
+li input{width:20px;height:20px;accent-color:var(--acc)}
+li.d span{text-decoration:line-through;color:var(--mut)}
+.msg{min-height:1.7em;color:var(--mut);margin-top:12px;text-align:center}
+.st{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.st div{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.st b{display:block;font-family:Lalezar,Tajawal,sans-serif;font-size:2rem;font-weight:400;line-height:1.2}
+@media (prefers-reduced-motion:no-preference){.nd.cur{animation:pl 1.8s ease-in-out infinite}@keyframes pl{50%{transform:scale(1.12)}}}
+.ch{display:flex;gap:4px;align-items:flex-end;height:110px;direction:ltr}
+.ch div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.ch i{display:block;width:100%;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px}
+.ch small{font-size:.7rem;color:var(--mut)}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;margin-top:16px}
+.cr{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}.cr b{font-family:Lalezar,Tajawal,sans-serif;font-size:1.7rem;font-weight:400}
+.bar.t{height:16px}
+.gr{display:grid;grid-template-columns:repeat(20,1fr);gap:2px;margin-top:10px}.gr i{aspect-ratio:1;background:var(--line);border-radius:2px;cursor:pointer}.gr i.on{background:var(--acc)}
+summary{cursor:pointer;color:var(--mut);margin-top:10px}
+.mr{display:grid;grid-template-columns:86px 1fr 74px;gap:8px;align-items:center;margin:8px 0;font-size:.9rem}
+.b2{position:relative;height:14px;background:var(--line);border-radius:8px}.b2 i{position:absolute;top:0;bottom:0;inset-inline-start:0;background:var(--acc);border-radius:8px}.b2 u{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--ink);border-radius:2px}
+.bd{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.bd span{border:2px solid var(--line);border-radius:20px;padding:4px 12px;font-size:.9rem;color:var(--mut);opacity:.55}.bd span.on{opacity:1;color:var(--ink);border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,transparent)}
+li{justify-content:space-between}li.g b{color:var(--ok)}li.b b{color:var(--bad)}
+#qm:empty{display:none}
+.ck{display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:400}.ck input{width:20px;height:20px;accent-color:var(--acc)}
+.tb{width:100%;border-collapse:collapse;font-size:.85rem}.tb th,.tb td{border:1px solid var(--line);padding:6px 8px;text-align:center}.tb th{background:var(--card);color:var(--mut)}.tb td:first-child{text-align:start;min-width:90px}
+.qbt{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 4px;line-height:1.35}.qbt b{font-size:1.1rem}.qbt small{font-weight:400;font-size:.75rem;opacity:.85}
+#app:has(#dayw){max-width:1400px}.dtool{margin-top:8px}.dtool .ghost{padding:6px 14px;font-size:.9rem}.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:2px solid var(--line);border-radius:14px;background:var(--card);margin-top:10px}.dt{border-collapse:separate;border-spacing:0;width:100%;min-width:560px;font-size:.95rem}.dt th,.dt td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}.dt th{font-weight:700;white-space:nowrap}.dt td:nth-child(n+3),.dt th:nth-child(n+3){text-align:center;white-space:nowrap}.dt td:first-child,.dt th:first-child{position:sticky;inset-inline-start:0;background:var(--card);white-space:nowrap}.dt tr.mh td{position:static;background:var(--bg);font-weight:700;white-space:normal}.dt tr.mh span{font-weight:400;color:var(--mut);font-size:.85rem;margin-inline-start:8px}.dt tr.z td{opacity:.55}.dt td small{color:var(--mut)}
+.qdr{display:flex;gap:8px;align-items:center;margin-top:6px}.qdr input{flex:1;padding:6px 10px;font-size:.95rem}
+.mdr{display:flex;gap:8px;margin-top:6px}.mdr button{flex:1;padding:7px 4px;font-size:.9rem}
+.main{border:3px solid var(--acc);padding:16px;margin-top:14px}.main h3{margin:0 0 4px;font-size:1.35rem}.main .big{margin-top:16px;padding:18px;font-size:1.25rem}
+.tdc{padding:10px 12px;margin-top:10px}.tdc .cr{margin-bottom:6px}.tdc .st{gap:8px}.tdc .st div{padding:5px 4px;font-size:.85rem}.tdc .st b{font-size:1.3rem}.tdc .big{margin-top:8px;padding:6px;font-size:.9rem}
+.qlc{margin-top:12px;padding-top:10px;border-top:2px dashed var(--line)}.qlc .cr{margin-bottom:6px}.qlc .cr b{font-size:1.15rem}.qlc select{padding:6px 10px;font-size:.95rem}.qlc .row{margin-top:8px;gap:8px}.qlc .qbt{padding:7px 4px;line-height:1.2}.qlc .qbt b{font-size:.95rem}.qlc .qbt small{font-size:.65rem}.qlc .pk{margin-top:8px!important}.qlc .pk input{padding:6px 10px}.qlc .pk button{padding:6px 14px}.qlr{display:flex;gap:8px;align-items:flex-start;margin-top:8px}.qlr details{flex:1;font-size:.9rem}.qlr summary{cursor:pointer;padding:5px 0}.qlr button{padding:5px 12px;font-size:.9rem;white-space:nowrap}.qlc ul{margin-top:6px}.qlc li{padding:4px 10px;margin-bottom:6px;font-size:.9rem}
+.rb{padding:12px 14px;border-radius:14px;font-weight:700;margin-bottom:14px}.rb.w{background:var(--acc);color:var(--accInk)}.rb.g{background:color-mix(in srgb,var(--ok) 18%,transparent);border:2px solid var(--ok);color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>قارئ الكتب والمقالات</h1>
-
-  <div class="box">
-    <div class="tabs" role="tablist">
-      <button id="tabBook" class="on" role="tab">📖 كتاب أرشيف</button>
-      <button id="tabArt" role="tab">📰 مقال</button>
-      <button id="tabPdf" role="tab">📄 PDF</button>
-    </div>
-    <div class="row">
-      <input type="text" id="url" placeholder="الصق رابط الكتاب من archive.org" aria-label="الرابط">
-      <button class="primary" id="load">افتح الكتاب</button>
-    </div>
-    <div class="msg" id="msg">يشتغل على الكتب المفتوحة فقط، مش المُعارة.</div>
-    <div id="recent"></div>
-  </div>
-
-  <div class="box hide" id="bookBox">
-    <p id="bookTitle"></p>
-    <div class="row">
-      <label class="msg" style="margin:0">حجم الخط
-        <select id="fs"><option value="1.1">صغير</option><option value="1.35" selected>متوسط</option><option value="1.7">كبير</option><option value="2.1">كبير جداً</option></select>
-      </label>
-      <button id="tocBtn">📑 الفهرس</button>
-      <button id="srcBtn">🔗 المصدر الأصلي</button>
-      <button id="mark">🔖 علّم هالمكان</button>
-      <label class="msg" style="margin:0"><input type="checkbox" id="skipFoot"> تخطّي الحواشي بالقراءة</label>
-      <label class="msg" style="margin:0"><input type="checkbox" id="wakePlay"> ☀️ ابقي الشاشة شغّالة أثناء القراءة</label>
-      <label class="msg hide" id="pdfModeBox" style="margin:0">طريقة قراءة الـ PDF
-        <select id="pdfMode"><option value="text">النص المدمج بالملف</option><option value="image">الصورة (Gemini)</option></select>
-      </label>
-      <button id="imgNow">🖼 هالصفحة من الصورة</button>
-      <div class="msg" id="imgMsg" style="width:100%;margin-top:4px"></div>
-    </div>
-    <div class="marks" id="marks"></div>
-  </div>
-
-  <div class="box hide" id="tocBox">
-    <input type="text" id="tocQ" placeholder="ابحثي بالفهرس" style="direction:rtl;text-align:right" aria-label="بحث بالفهرس">
-    <div class="msg" id="tocNote"></div>
-    <div id="tocList"></div>
-  </div>
-
-  <div class="box hide" id="readerBox"><div id="reader"></div></div>
-</div>
-
-<div class="dock hide" id="dock">
-  <div class="in">
-    <input type="range" id="seek" min="0" max="0" value="0" aria-label="الموضع في الكتاب">
-    <div class="pos"><span id="posTxt"></span><span id="pct"></span></div>
-    <div class="ctl">
-      <label>اذهبي لـ <span id="goLbl">صفحة</span>
-        <input type="number" id="goPage" min="1" inputmode="numeric" aria-label="رقم الصفحة">
-      </label>
-      <button id="goBtn">اذهب وابدأي</button>
-      <button id="goStart">⏮ من البداية</button>
-    </div>
-    <div class="ctl">
-      <button id="prev" aria-label="السابق">⏮</button>
-      <button class="primary" id="play">▶ اقرأ</button>
-      <button id="next" aria-label="التالي">⏭</button>
-    </div>
-    <div class="ctl">
-      <label>الصوت <select id="voice"></select></label>
-      <label>السرعة <input type="range" id="rate" min="0.6" max="1.6" step="0.1" value="1" style="width:110px"></label>
-    </div>
-  </div>
-</div>
-
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-/* ===== إعدادات Supabase (اختياري: بدونها بيحفظ على الجهاز بس) ===== */
-const SUPABASE_URL = "https://ivzhcfbvyrzikkptavus.supabase.co";
-const SUPABASE_KEY = "sb_publishable_9O4M9tlg1zOw-V67QqHCLA_TBsKczcV";
-const sb = (SUPABASE_URL && SUPABASE_KEY && window.supabase) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+const $=i=>document.getElementById(i),app=$('app');
+let S=null,OS=[],view='home',H={log:[]};
+/* طبقة التخزين: لما تضيفي قاعدة بيانات (Supabase مثلًا) بتغيّري load و save بس */
+const DB={load(){try{const d=JSON.parse(localStorage.getItem('rr')||'{}');return Array.isArray(d.log)?d:{log:[]}}catch(e){return{log:[]}}},save(){try{localStorage.setItem('rr',JSON.stringify(H))}catch(e){}}};
+H=DB.load();
+H.pd=H.pd||{};H.books=H.books||[];H.notes=H.notes||[];H.rl=H.rl||[];
+const GOAL={base:1000,step:50,start:'2026-10'};/* هدف الشهر الأول، والزيادة كل شهر، وأول شهر */
+/* ربط Supabase: المفتاح العام (anon) مسموح يكون بالكود، والحماية من سياسة RLS */
+const SB_URL='https://ivzhcfbvyrzikkptavus.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml2emhjZmJ2eXJ6aWtrcHRhdnVzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEyNTkzMjQsImV4cCI6MjEwNjgzNTMyNH0.V6JRJ0brlF4voAS6fxrj07pKQeEWth5XF5DhiFNQdCo';
+let sb=null,U=null;const REC=/type=recovery/.test(location.hash),RECERR=/error_code=otp_expired|error=access_denied/.test(location.hash);
+try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}
+async function push(rows){if(!sb||!U||!rows.length)return;try{await sb.from('sessions').upsert(rows.map(r=>({id:r.id,t:r.t,book:r.book,mins:r.mins,pages:r.pages,dis:r.dis,pk:r.pk,stages:r.stages,user_id:U.id})),{onConflict:'user_id,id'})}catch(e){}}
+async function pull(){if(!sb||!U)return;try{const{data,error}=await sb.from('sessions').select('id,t,book,mins,pages,dis,pk,stages');if(error)throw error;const ids=new Set(data.map(x=>x.id));data.forEach(x=>{const i=H.log.findIndex(y=>y.id===x.id);if(i<0)H.log.push(x);else H.log[i]=x});DB.save();await push(H.log.filter(x=>!ids.has(x.id)))}catch(e){}
+ try{const r=await sb.from('page_days').select('d,n');if(!r.error){const have=new Set(r.data.map(x=>x.d));r.data.forEach(x=>H.pd[x.d]=x.n);DB.save();const loc=Object.keys(H.pd).filter(k=>!have.has(k));if(loc.length)await sb.from('page_days').upsert(loc.map(k=>({d:k,n:H.pd[k],user_id:U.id})),{onConflict:'user_id,d'})}}catch(e){}
+ try{const r=await sb.from('books').select('id,data');if(!r.error){const have=new Set(r.data.map(x=>x.id));r.data.forEach(x=>{const i=H.books.findIndex(y=>y.id===x.id);if(i<0)H.books.push(x.data);else H.books[i]=x.data});DB.save();const loc=H.books.filter(b=>!have.has(b.id));if(loc.length)await sb.from('books').upsert(loc.map(b=>({id:b.id,data:b,user_id:U.id})),{onConflict:'user_id,id'})}}catch(e){}
+ try{const r=await sb.from('notes').select('id,data');if(!r.error){const have=new Set(r.data.map(x=>x.id));r.data.forEach(x=>{const i=H.notes.findIndex(y=>y.id===x.id);if(i<0)H.notes.push(x.data);else H.notes[i]=x.data});DB.save();const loc=H.notes.filter(n=>!have.has(n.id));if(loc.length)await sb.from('notes').upsert(loc.map(n=>({id:n.id,data:n,user_id:U.id})),{onConflict:'user_id,id'})}}catch(e){}
+ try{const r=await sb.from('reading_log').select('id,data');if(!r.error){const have=new Set(r.data.map(x=>x.id));r.data.forEach(x=>{const i=H.rl.findIndex(y=>y.id===x.id);if(i<0)H.rl.push(x.data);else H.rl[i]=x.data});DB.save();const loc=H.rl.filter(e=>!have.has(e.id));if(loc.length)await sb.from('reading_log').upsert(loc.map(e=>({id:e.id,data:e,user_id:U.id})),{onConflict:'user_id,id'})}}catch(e){}}
+const bpt={};let qdate='';const MDN={paper:'📖 ورقي',audio:'🎧 سماعي',quick:'⚡ سريع'},MDI={paper:'📖',audio:'🎧',quick:'⚡'};
+function modesLn(b){const r=b.rm||{},a=r.audio||0,q=r.quick||0;if(!(a>0||q>0))return '';const p=Math.max(0,(b.read||0)-a-q);return '<p class="mut">'+[p>0?MDI.paper+' '+p:'',a>0?MDI.audio+' '+a:'',q>0?MDI.quick+' '+q:''].filter(Boolean).join(' | ')+' صفحة</p>'}
+function pushBook(b){if(!sb||!U)return;clearTimeout(bpt[b.id]);bpt[b.id]=setTimeout(async()=>{try{await sb.from('books').upsert({id:b.id,data:b,user_id:U.id},{onConflict:'user_id,id'})}catch(e){}},600)}
+function bookPages(d){if(!d||view!=='session'||!S||!S.bid)return;const b=H.books.find(x=>x.id===S.bid);if(!b)return;b.read=Math.max(0,(b.read||0)+d);const mk=S.md||'paper';if(mk!=='paper'){b.rm=b.rm||{};b.rm[mk]=Math.max(0,(b.rm[mk]||0)+d)}if(b.total&&b.read>=b.total&&b.status!=='done'&&b.kind!=='explore'){b.status='done';b.end=dk(Date.now())}pushBook(b)}
+function pushNote(n){if(!sb||!U)return;clearTimeout(bpt['n'+n.id]);bpt['n'+n.id]=setTimeout(async()=>{try{await sb.from('notes').upsert({id:n.id,data:n,user_id:U.id},{onConflict:'user_id,id'})}catch(e){}},600)}
+function addNote(x,X){const n={id:Date.now()+Math.floor(Math.random()*1000),t:Date.now(),x:x,bk:X?X.book:'',bid:X?X.bid:0,d:false};H.notes.push(n);DB.save();pushNote(n);return n}
+function setNoteDone(it){const n=H.notes.find(x=>x.id===it.nid);if(n){n.d=!!it.d;DB.save();pushNote(n)}}
+function syncPocket(){let ch=0;OS.forEach(X=>(X.pocket||[]).forEach(it=>{if(!it.nid){const n=addNote(it.t,X);n.d=!!it.d;it.nid=n.id;DB.save();pushNote(n);ch=1}}));if(ch)persist()}
+function bookMins(X){const b=H.books.find(y=>y.id===X.bid);if(b){b.mins=(b.mins||0)+X.m;pushBook(b)}}
+/* ===== تسجيل سريع ===== */
+function pushRL(e){if(!sb||!U)return;clearTimeout(bpt['r'+e.id]);bpt['r'+e.id]=setTimeout(async()=>{try{await sb.from('reading_log').upsert({id:e.id,data:e,user_id:U.id},{onConflict:'user_id,id'})}catch(er){}},600)}
+function qlAdd(n,lb,d,mn){const now=Date.now(),b=H.books.find(x=>x.id===H.qb),dd=d||dk(now),pp=dd.split('-'),tt=dd!==dk(now)?new Date(+pp[0],+pp[1]-1,+pp[2],12).getTime()+now%3600000:now;
+ const e={id:now+Math.floor(Math.random()*1000),t:tt,d:dd,n:n,bid:b?b.id:0,bk:b?b.title:'',lb:lb,md:H.rm||'paper'};
+ if(b){e.bs={s:b.status,st:b.start||'',en:b.end||''};b.read=(b.read||0)+n;if(e.md!=='paper'){b.rm=b.rm||{};b.rm[e.md]=(b.rm[e.md]||0)+n}if(b.status==='want'){b.status='reading';if(!b.start)b.start=e.d}if(b.start&&e.d<b.start)b.start=e.d;
+  if(b.total&&b.read>=b.total&&b.status!=='done'&&b.kind!=='explore'){b.status='done';b.end=e.d}pushBook(b)}
+ if(mn>0){const lr={id:e.id,t:tt,book:b?b.title:'',mins:mn,pages:0,dis:0,pk:0,stages:0};H.log.push(lr);e.lg=lr.id;e.mn=mn;if(b){b.mins=(b.mins||0)+mn;pushBook(b)}push([lr])}
+ H.rl.push(e);addPages(n,dd);DB.save();pushRL(e);return e}
+function qlUndo(day){const t=day||dk(Date.now()),es=H.rl.filter(e=>e.d===t).sort((a,b)=>a.id-b.id),e=es[es.length-1];if(!e)return null;
+ H.rl=H.rl.filter(x=>x.id!==e.id);addPages(-e.n,e.d);
+ if(e.lg){H.log=H.log.filter(x=>x.id!==e.lg);if(sb&&U)try{sb.from('sessions').delete().eq('id',e.lg).then(()=>{},()=>{})}catch(er){}}
+ const b=H.books.find(x=>x.id===e.bid);if(b){b.read=Math.max(0,(b.read||0)-e.n);if(e.mn)b.mins=Math.max(0,(b.mins||0)-e.mn);if(b.rm&&e.md&&e.md!=='paper')b.rm[e.md]=Math.max(0,(b.rm[e.md]||0)-e.n);if(e.bs){b.status=e.bs.s;b.start=e.bs.st;b.end=e.bs.en}pushBook(b)}
+ DB.save();if(sb&&U)try{sb.from('reading_log').delete().eq('id',e.id).then(()=>{},()=>{})}catch(er){}return e}
+function dayOk(i){const k=dk(ago(i));return (H.pd[k]||0)>0||H.log.some(x=>x.mins>0&&dk(x.t)===k)}
+function streakNow(){let s=0;for(let i=0;i<800;i++){if(dayOk(i))s++;else if(i>0)break}return s}
+function streakBest(){const ds=new Set();Object.keys(H.pd).forEach(k=>{if(H.pd[k]>0)ds.add(k)});H.log.forEach(x=>{if(x.mins>0)ds.add(dk(x.t))});let best=0,cur=0,prev=null;[...ds].sort().forEach(k=>{const d=new Date(k+'T12:00:00');if(prev&&Math.round((d-prev)/864e5)===1)cur++;else cur=1;prev=d;if(cur>best)best=cur});return best}
+function readToday(){const t=dk(Date.now());return (H.pd[t]||0)>0||H.log.some(x=>x.mins>0&&dk(x.t)===t)}
+function dayWord(n){return n===1?'يوم واحد':n===2?'يومين':n<=10?n+' أيام':n+' يوم'}
+function rbUI(){const el=$('rb');if(!el)return;if(readToday()){el.className='rb g';el.textContent='🔥 سلسلتك الحالية: '+dayWord(streakNow())+' متتالية. كمّلي هيك!'}else{el.className='rb w';el.textContent='ما سجّلت قراءة اليوم، الحد الأدنى 3 صفحات'}}
+function qlUI(){const el=$('ql');if(!el)return;const td=dk(Date.now()),qd=(qdate&&qdate<=td)?qdate:td,es=H.rl.filter(e=>e.d===qd).sort((a,b)=>a.id-b.id);
+ const hm=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
+ el.innerHTML=`<div class="qdr"><label for="qd" style="margin:0;white-space:nowrap">📅 تاريخ القراءة</label><input id="qd" type="date" value="${qd}" max="${td}"></div>
+ <div class="row" style="margin-top:8px"><button class="qbt" id="q3"><b>3 صفحات</b><small>قراءة-3</small></button><button class="qbt" id="q7"><b>7 صفحات</b><small>قراءة-7</small></button><button class="qbt" id="qmo"><b>أكثر من 7</b><small>قراءة-أكثر</small></button></div>
+ <div class="pk" id="qx" style="display:none;margin-top:10px;flex-wrap:wrap"><input id="qn" type="number" min="1" max="1000" inputmode="numeric" placeholder="كم صفحة بالضبط؟" style="flex:1 1 40%;min-width:110px"><input id="qmn" type="number" min="0" max="600" inputmode="numeric" placeholder="دقايق (اختياري)" style="flex:1 1 40%;min-width:110px"><button id="qok">تأكيد</button></div>
+<div class="qlr">${es.length?`<details><summary>تسجيلات ${qd===td?'اليوم':qd} (${es.length})</summary><ul>${es.map(e=>`<li><span>${MDI[e.md||'paper']||''} +${e.n} | ${esc(e.bk||'بدون كتاب')} | ${e.d===td?hm(e.t):e.d}</span><b>${esc(e.lb)}</b></li>`).join('')}</ul></details>`:'<span style="flex:1"></span>'}<button class="ghost" id="qu" ${es.length?'':'disabled'}>↩ تراجع${es.length?' (+'+es[es.length-1].n+')':''}</button></div>`;
+ const lg=(n,lb,mn)=>{mn=Number.isInteger(mn)&&mn>0&&mn<=600?mn:0;if(!(Number.isInteger(n)&&n>=1&&n<=1000)){$('qm').textContent='اكتبي رقم صحيح من 1 لـ 1000.';return}const v=String($('bs').value);if(v==='0'||v==='-1'){$('qm').textContent='ضيفي الكتاب لمكتبتك أول، أو اختاري كتاب من القائمة.';return}H.qb=v==='-2'?0:+v;const e=qlAdd(n,lb,qd,mn);qlUI();$('qm').textContent='انسجّل +'+n+(e.bk?' لـ '+e.bk:'')+' ('+MDN[e.md||'paper']+')'+(qd!==td?' بتاريخ '+qd:'')+(mn?' | '+mn+' دقيقة':'');gmUI();rbUI()};
+ $('q3').onclick=()=>lg(3,'قراءة-3');$('q7').onclick=()=>lg(7,'قراءة-7');
+ $('qmo').onclick=()=>{$('qx').style.display='flex';$('qn').focus()};
+ $('qok').onclick=()=>lg(+$('qn').value,'قراءة-أكثر',parseInt($('qmn').value,10)||0);$('qn').onkeydown=$('qmn').onkeydown=e=>{if(e.key==='Enter')$('qok').onclick()};
+ $('qd').onchange=()=>{const v=$('qd').value;qdate=(v&&v<=td&&v!==td)?v:'';qlUI()};
+ $('qu').onclick=()=>{const e=qlUndo(qd);qlUI();$('qm').textContent=e?'تراجعتي عن +'+e.n:'';gmUI();rbUI()};
+}
+function qlStats(){
+ const now=new Date(),ym=ymOf(now),pym=ymOf(new Date(now.getFullYear(),now.getMonth()-1,1)),day=now.getDate();
+ const pv=i=>H.pd[dk(ago(i))]||0,days=[];for(let i=29;i>=0;i--)days.push({i,n:ago(i).getDate()});
+ const mx=Math.max(3,...days.map(d=>pv(d.i)));
+ const ch=`<div class="ch" style="gap:2px">${days.map(d=>`<div><i style="height:${pv(d.i)/mx*100}%${pv(d.i)>=3?'':';opacity:.4'}"></i><small style="font-size:.6rem">${d.i%5===0?d.n:''}</small></div>`).join('')}</div>`;
+ const sm=key=>{let t=0,a=0;Object.keys(H.pd).forEach(k=>{if(k.startsWith(key+'-')&&+k.slice(8)<=day){t+=H.pd[k];if(H.pd[k]>0)a++}});return{t,a,e:H.rl.filter(x=>x.d.startsWith(key+'-')&&+x.d.slice(8)<=day).length}};
+ const c=sm(ym),p=sm(pym),chg=(a,b)=>b?(a>=b?'+':'-')+Math.round(Math.abs(a-b)/b*100)+'%':'-';
+ const row=(l,a,b)=>`<tr><td>${l}</td><td>${a}</td><td>${b}</td><td>${chg(a,b)}</td></tr>`;
+ const bk=H.books.filter(b=>(b.read||0)>0).sort((a,b)=>b.read-a.read);
+ return `<h3>التسجيل السريع</h3>
+ <div class="st" style="margin-top:8px"><div><b>${streakNow()}</b>السلسلة الحالية (يوم)</div><div><b>${streakBest()}</b>أطول سلسلة (يوم)</div></div>
+ <h3>آخر 30 يوم (صفحات باليوم)</h3>${ch}<p class="mut">الأعمدة الباهتة أقل من الحد الأدنى (3 صفحات).</p>
+ <h3>هالشهر مقابل الشهر اللي قبله (لنفس اليوم)</h3><div style="overflow-x:auto"><table class="tb"><tr><th></th><th>هالشهر</th><th>قبله</th><th>الفرق</th></tr>${row('صفحات',c.t,p.t)}${row('أيام قراءة',c.a,p.a)}${row('تسجيلات سريعة',c.e,p.e)}</table></div>
+ <h3>مجموع الصفحات لكل كتاب</h3>${bk.length?`<div style="overflow-x:auto"><table class="tb"><tr><th>الكتاب</th><th>صفحات</th><th>من</th><th>%</th></tr>${bk.map(b=>`<tr><td>${esc(b.title)}</td><td>${b.read}</td><td>${b.total||'-'}</td><td>${b.total?Math.min(100,Math.round(b.read/b.total*100))+'%':'-'}</td></tr>`).join('')}</table></div>`:'<p class="mut">بتظهر لما تسجّلي صفحات لكتاب.</p>'}`}
+const ymOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1);
+const mIdx=ym=>{const a=ym.split('-');return +a[0]*12+(+a[1])-1};
+const goalFor=ym=>GOAL.base+GOAL.step*Math.max(0,mIdx(ym)-mIdx(GOAL.start));
+const mPages=ym=>Object.keys(H.pd).reduce((a,k)=>k.startsWith(ym+'-')?a+H.pd[k]:a,0);
+let pt=null;
+function addPages(k,day){const t=day||dk(Date.now());const bf=H.pd[t]||0;H.pd[t]=Math.max(0,bf+k);const dd=H.pd[t]-bf;bookPages(dd);sessPages(dd);DB.save();if(sb&&U){clearTimeout(pt);pt=setTimeout(async()=>{try{await sb.from('page_days').upsert({d:t,n:H.pd[t]||0,user_id:U.id},{onConflict:'user_id,d'})}catch(e){}},500)}return dd}
+function sessPages(d){if(!d||view!=='session'||!S)return;S.sp=Math.max(0,(S.sp||0)+d);S.stp=Math.max(0,(S.stp||0)+d)}
+function pcUI(){const ym=ymOf(new Date()),c=mPages(ym),g=goalFor(ym);if($('pc'))$('pc').textContent=c+' / '+g;if($('pb'))$('pb').style.width=Math.min(100,c/g*100)+'%';
+ if($('sc')&&S){$('sc').textContent=S.sp||0;$('sd').textContent='هالمرحلة: '+(S.stp||0)+' | باقي لهدف الشهر: '+Math.max(0,g-c);$('pm').textContent=(S.hist&&S.hist.length)?'↩ تراجع عن '+S.hist[S.hist.length-1]:'↩ تراجع'}}
+let dayHide=false;
+function dayRows(){const by={};const ad=k=>by[k]||(by[k]={p:0,st:0,m:0,e:0,bk:{}});const bb=(r,t,n)=>{t=(t&&String(t).trim())||'بدون كتاب';r.bk[t]=(r.bk[t]||0)+n};
+ Object.keys(H.pd||{}).forEach(k=>{const n=+H.pd[k]||0;if(n>0)ad(k).p=n});
+ (H.log||[]).forEach(x=>{const m=+x.mins||0,st=+x.stages||0,n=+x.pages||0;if(m>0||st>0||n>0){const r=ad(dk(x.t));r.m+=m;r.st+=st;r.e+=n;bb(r,x.book,n)}});
+ (H.rl||[]).forEach(x=>{const n=+x.n||0;if(n>0){const r=ad(typeof x.d==='string'&&x.d.length===10?x.d:dk(x.t));r.e+=n;bb(r,x.bk,n)}});
+ Object.keys(by).forEach(k=>{if(!(by[k].p>0))by[k].p=by[k].e});return by}
+function days(){view='days';document.title='سجل الأيام';
+ const by=dayRows(),ks=Object.keys(by).sort(),DN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+ let body='<p class="mut">لسا ما في أيام مسجّلة. أول ما تسجّلي قراءة بتظهر هون.</p>';
+ if(ks.length){const fp=ks[0].split('-'),t0=new Date(+fp[0],+fp[1]-1,+fp[2],12),n=new Date(),tn=new Date(n.getFullYear(),n.getMonth(),n.getDate(),12),total=Math.round((tn-t0)/864e5),ms={},ord=[];
+  for(let i=0;i<=total;i++){const d=new Date(tn.getFullYear(),tn.getMonth(),tn.getDate()-i,12),k=dk(d),ym=k.slice(0,7),r=by[k]||{p:0,st:0,m:0,bk:{}};if(!ms[ym]){ms[ym]={p:0,st:0,m:0,a:0,rows:[]};ord.push(ym)}const o=ms[ym],on=r.p>0||r.m>0;o.p+=r.p;o.st+=r.st;o.m+=r.m;if(on)o.a++;o.rows.push({r,on,dn:DN[d.getDay()],dd:d.getDate()})}
+  const rows=ord.map(ym=>{const o=ms[ym];return `<tr class="mh"><td colspan="5">${MN[+ym.slice(5,7)-1]} ${ym.slice(0,4)} <span>المجموع: ${o.p} صفحة | ${o.st} مرحلة | ${o.m} دقيقة | قريتي ${o.a} يوم</span></td></tr>`+o.rows.filter(w=>w.on||!dayHide).map(w=>w.on?`<tr><td>${w.dn} ${w.dd}</td><td>${Object.keys(w.r.bk).map(t=>`<div>${esc(t)}${w.r.bk[t]>0?` <small>· ${w.r.bk[t]} ص</small>`:''}</div>`).join('')||'—'}</td><td>${w.r.p}</td><td>${w.r.st}</td><td>${w.r.m}</td></tr>`:`<tr class="z"><td>${w.dn} ${w.dd}</td><td colspan="4">ما قريتي</td></tr>`).join('')}).join('');
+  body=`<div class="dtool"><button class="ghost" id="dz">${dayHide?'أظهري الأيام الفاضية':'خبّي الأيام الفاضية'}</button></div><div class="tw"><table class="dt"><thead><tr><th>اليوم</th><th>الكتب</th><th>صفحات</th><th>مراحل</th><th>دقايق</th></tr></thead><tbody>${rows}</tbody></table></div>`}
+ app.innerHTML=`<div id="dayw"><h2>سجل الأيام</h2><div id="os"></div><p class="mut">كل يوم كم قريتي وبأي كتاب.</p>${body}<button class="big" id="bk">رجوع</button></div>`;
+ const z=$('dz');if(z)z.onclick=()=>{dayHide=!dayHide;days()};
+ osUI();$('bk').onclick=setup}
+function todayStats(){const t=dk(Date.now());let m=0,st=0;(H.log||[]).forEach(x=>{if(dk(x.t)===t){m+=+x.mins||0;st+=+x.stages||0}});return{p:(H.pd&&H.pd[t])||0,st:st,m:m}}
+function tdUI(){const el=$('td');if(!el)return;const x=todayStats();el.innerHTML=`<div class="cr"><span>إنجازك اليوم</span></div><div class="st" style="margin-top:0;grid-template-columns:1fr 1fr 1fr"><div><b>${x.p}</b>صفحة</div><div><b>${x.st}</b>مرحلة</div><div><b>${x.m}</b>دقيقة</div></div><button class="ghost big" id="dyb">سجل الأيام</button>`;const b=$('dyb');if(b)b.onclick=days}
+function gmUI(){const ym=ymOf(new Date()),c=mPages(ym),g=goalFor(ym);$('gm').innerHTML=`<div class="cr"><span>هدف هالشهر</span><b>${c} / ${g}</b></div><div class="bar"><i style="width:${Math.min(100,c/g*100)}%"></i></div>`;tdUI()}
+function saveSess(){if(!S)return;const r={id:S.id,t:S.id,book:S.book,mins:S.mins,pages:S.pages,dis:S.dis,pk:S.pk,stages:S.done};const i=H.log.findIndex(x=>x.id===S.id);if(i<0)H.log.push(r);else H.log[i]=r;DB.save();push([r])}
+const pad=n=>String(n).padStart(2,'0');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(s/60))+':'+pad(s%60)};
+const cheer=['عادي، الشرود بصير. رجعتي، وهاد المهم.','كمّلي من آخر سطر، ولا تبدّي من الأول.','دقيقة وحدة بس وبترجع التركيز.','سجّلي اللي شغل بالك بالجيب وكمّلي.','شاطرة، لاحظتي حالك وهاد نص الشغل.'];
+const trees=['🌱','🌿','🪴','🌳','🌳'];
+let AC=null,SCH={end:0,n:[]},KA=null;
+function acx(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume();return AC}catch(e){return null}}
+function toneAt(a,t0){const ns=[];[0,.25,.5].forEach((d,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=660+i*110;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start(t0+d);o.stop(t0+d+.18);ns.push(o)});return ns}
+function beep(){const a=acx();if(!a)return;try{toneAt(a,a.currentTime)}catch(e){}}
+function kaStart(a){if(KA)return;try{const o=a.createOscillator(),g=a.createGain();o.frequency.value=30;g.gain.value=.001;o.connect(g);g.connect(a.destination);o.start();KA=o}catch(e){}}
+function kaStop(){if(KA){try{KA.stop()}catch(e){}KA=null}}
+function schCancel(){if(SCH.end>Date.now())SCH.n.forEach(o=>{try{o.stop()}catch(e){}});SCH={end:0,n:[]}}
+function sched(){const X=OS.find(x=>!x.paused&&(x.ph==='read'||x.ph==='break'));
+ if(!X){schCancel();kaStop();return}
+ if(SCH.end===X.end)return;
+ const a=acx();if(!a||a.state!=='running')return;
+ schCancel();
+ try{SCH={end:X.end,n:toneAt(a,a.currentTime+Math.max(0,(X.end-Date.now())/1000))}}catch(e){}
+ kaStart(a)}
+document.addEventListener('pointerdown',()=>{acx()},{passive:true});
+/* ===== تنبيه Push حتى لو سكّرتي المتصفح ===== */
+let PUSH_ON=(()=>{try{return localStorage.getItem('rr_push')==='1'&&typeof Notification!=='undefined'&&Notification.permission==='granted'}catch(e){return false}})(),ALR={id:0,end:0};
+const pushSupported=()=>('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
+function b64u(t){const r=atob((t+'='.repeat((4-t.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/')),o=new Uint8Array(r.length);for(let i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+async function pushKey(){const r=await fetch(SB_URL+'/functions/v1/timer-push?pk=1',{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}}),j=await r.json();if(!j.key)throw new Error('nokey');return j.key}
+async function pushEnable(){
+ if(!pushSupported())return 'المتصفح هاد ما بيدعم التنبيهات.';
+ if(!sb||!U)return 'لازم تسجّلي دخول بحسابك أول.';
+ if(await Notification.requestPermission()!=='granted')return 'ما انعطى إذن للتنبيهات. فعّليه من إعدادات الموقع.';
+ const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+ if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(await pushKey())});
+ const{error}=await sb.from('push_subs').upsert({user_id:U.id,endpoint:sub.endpoint,sub:sub.toJSON()},{onConflict:'user_id,endpoint'});
+ if(error)return 'صار خطأ: '+error.message;
+ try{localStorage.setItem('rr_push','1')}catch(e){}PUSH_ON=true;alSync();return 'تم. التنبيه بيوصلك حتى لو سكّرتي المتصفح.'}
+async function pushDisable(){
+ try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){if(sb&&U)await sb.from('push_subs').delete().eq('user_id',U.id).eq('endpoint',sub.endpoint);await sub.unsubscribe()}}catch(e){}
+ try{localStorage.removeItem('rr_push')}catch(e){}PUSH_ON=false;
+ if(sb&&U&&ALR.id){const id=ALR.id;ALR={id:0,end:0};try{await sb.from('timer_alerts').delete().eq('user_id',U.id).eq('id',id)}catch(e){}}}
+function alSync(){if(!PUSH_ON||!sb||!U)return;
+ const X=OS.find(x=>!x.paused&&(x.ph==='read'||x.ph==='break'));
+ if(ALR.id&&(!X||ALR.id!==X.id)){const id=ALR.id;ALR={id:0,end:0};sb.from('timer_alerts').delete().eq('user_id',U.id).eq('id',id).then(()=>{},()=>{})}
+ if(!X||(ALR.id===X.id&&ALR.end===X.end))return;
+ ALR={id:X.id,end:X.end};const rd=X.ph==='read';
+ sb.from('timer_alerts').upsert({user_id:U.id,id:X.id,end_at:new Date(X.end).toISOString(),title:rd?'خلصت المرحلة '+X.cur+' من '+X.n+' 🎉':'خلصت الاستراحة ☕',body:rd?(X.book+' - '+(X.cur===X.n?'آخر مرحلة، يلا نختم الجلسة':'يلا استراحة '+X.b+' دقايق')):('يلا نكمّل '+X.book),sent:false},{onConflict:'user_id,id'}).then(()=>{},()=>{})}
 
-const $ = id => document.getElementById(id);
-const state = { id:null, kind:"book", lang:"ar", pdfMode:"text", title:"", chunks:[], foot:[], toc:[], page:[], pagesN:0, openPages:new Set(), imgDone:new Set(), busy:new Map(), cache:new Map(), queue:Promise.resolve(), useImg:true, imgOnly:true, heads:new Set(), skip:true, idx:0, playing:false, marks:[], token:0, voices:[] };
-try { state.skip = localStorage.getItem("abr_skip") !== "0"; } catch(e){}
-const LS = "abr:";
-
-function say(t, err){ for (const id of ["msg","imgMsg"]){ const m=$(id); if (m){ m.textContent=t; m.className="msg"+(err?" err":""); } } }
-
-/* ===== استخراج المعرّف من الرابط ===== */
-function parseId(s){
-  s = s.trim();
-  const m = s.match(/archive\.org\/(?:details|download|stream|embed)\/([^\/?#\s]+)/i);
-  if (m) return decodeURIComponent(m[1]);
-  if (/^[\w.\-]+$/.test(s)) return s;
-  return null;
+function setup(){
+ view='home';document.title='رحلة القراءة';
+ app.innerHTML=`<div class="rb" id="rb"></div><h1>رحلة القراءة</h1>
+ <p class="mut">قسّمي القراءة لمراحل قصيرة. بين كل مرحلة استراحة محترمة، وأي شي بدك تدوري عليه بتسجليه وبتدوري عليه بالاستراحة.</p>
+ <div class="card" id="gm"></div><div id="os"></div><div class="card main" id="ns"><h3>سجّلي قراءتك</h3><label for="bs">شو الكتاب؟</label><select id="bs"></select><div id="nbk"><input id="book" placeholder="اسم الكتاب" style="margin-top:8px"><input id="bpg" type="number" min="0" inputmode="numeric" placeholder="عدد صفحاته (اختياري)" style="margin-top:8px"><button class="ghost big" id="qa2" style="margin-top:8px">أضيفه لمكتبتي بس، بدون جلسة</button></div>
+<label>كيف عم تقري؟</label><div class="mdr" id="mdr"></div>
+<div class="qlc" id="qlw"><label>تسجيل سريع (صفحات بدون جلسة)</label><div id="ql"></div></div>
+<p class="msg" id="qm" style="min-height:0;margin:8px 0 0;font-size:.9rem"></p>
+<div class="qlc"><label>أو جلسة بمراحل</label>
+<div style="display:flex;gap:10px"><div style="flex:1"><label for="n">كم مرحلة؟</label><select id="n"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>6</option><option>8</option></select></div><div style="flex:1"><label for="m">كم دقيقة بالمرحلة؟</label><select id="m"><option>20</option><option selected>25</option><option>30</option><option>40</option></select></div></div>
+<p class="mut" id="tot"></p>
+<button class="big" id="st">يلا نبلّش الرحلة</button>
+<button class="ghost" id="pnb" style="margin-top:10px;padding:6px 14px;font-size:.9rem;width:100%"></button><p class="mut" id="pns" style="margin:4px 0 0;font-size:.85rem"></p></div></div><div class="card tdc" id="td"></div>
+ 
+ <button class="ghost big" id="sb" style="margin-top:10px">لوحة الإنجاز</button><button class="ghost big" id="lb" style="margin-top:10px">مكتبتي</button><button class="ghost big" id="nt" style="margin-top:10px">دفتر الفضول</button>`;
+ const calc=()=>{const n=+$('n').value,m=+$('m').value,t=n*m+(n-1)*5;$('tot').textContent='المجموع تقريبًا: '+Math.floor(t/60)+' ساعة و'+t%60+' دقيقة، مع الاستراحات.'};
+ $('n').onchange=$('m').onchange=calc;calc();
+ const bs=$('bs'),open=H.books.filter(b=>b.status!=='done').sort((a,b)=>(a.status==='reading'?0:1)-(b.status==='reading'?0:1));
+ open.forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=(b.kind==='explore'?'🔎 ':'')+b.title;bs.append(o)});
+ const dn=H.books.filter(b=>b.status==='done');if(dn.length){const g=document.createElement('optgroup');g.label='✔ خلصتيها';dn.forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=(b.kind==='explore'?'🔎 ':'')+b.title;g.append(o)});bs.append(g)}const o2=document.createElement('option');o2.value='-2';o2.textContent='بدون كتاب (للتسجيل السريع بس)';bs.append(o2);
+ const o0=document.createElement('option');o0.value='0';o0.textContent='+ كتاب جديد (بينضاف لمكتبتي)';bs.append(o0);
+ const o1=document.createElement('option');o1.value='-1';o1.textContent='🔎 + كتاب استكشاف جديد';bs.append(o1);
+ const sel=open.find(b=>b.id===H.sel)||open[0];bs.value=sel?sel.id:0;
+ const tg=()=>{const v=String(bs.value);$('nbk').style.display=(v==='0'||v==='-1')?'':'none';$('qlw').style.display=(v==='0'||v==='-1')?'none':'';const xb=H.books.find(x=>String(x.id)===v);if(v==='-1'||(xb&&xb.kind==='explore')){$('n').value='2';calc()}};bs.onchange=()=>{tg();const v=+bs.value;if(v>0){H.sel=H.qb=v;DB.save()}else if(v===-2){H.qb=0;DB.save()}};tg();
+ const mdUI=()=>{$('mdr').innerHTML=Object.keys(MDN).map(k=>`<button class="${(H.rm||'paper')===k?'':'ghost'}" data-m="${k}">${MDN[k]}</button>`).join('')};$('mdr').onclick=e=>{const k=e.target&&e.target.dataset&&e.target.dataset.m;if(k){H.rm=k;DB.save();mdUI()}};mdUI();
+ const pnUI=()=>{const b=$('pnb');if(!pushSupported()){b.style.display='none';return}b.textContent=PUSH_ON?'🔔 التنبيه شغّال (دوسي لإيقافه)':'🔔 فعّلي التنبيه حتى لو سكّرتي المتصفح'};
+ $('pnb').onclick=async()=>{const m=$('pns');m.textContent='لحظة...';try{if(PUSH_ON){await pushDisable();m.textContent='تم إيقاف التنبيه.'}else m.textContent=await pushEnable()}catch(e){m.textContent='ما زبط التفعيل. تأكدي من الـ Edge Function ومن رفع ملف sw.js.'}pnUI()};pnUI();
+ $('sb').onclick=stats;$('lb').onclick=lib;$('nt').onclick=notes;gmUI();osUI();qdate='';rbUI();qlUI();$('qm').textContent=qmsg;qmsg='';
+ $('qa2').onclick=()=>{const t=$('book').value.trim();if(!t){$('book').focus();return}const xp=String($('bs').value)==='-1';
+  const b={id:Date.now(),title:t,author:'',total:+$('bpg').value||0,subj:'',status:'want',read:0,mins:0,rating:0,notes:'',start:'',end:'',kind:xp?'explore':'full',ex:xp?mkEx():null};
+  H.books.push(b);DB.save();pushBook(b);qmsg='انضاف "'+t+'" لمكتبتي'+(xp?' بقسم الاستكشاف':'')+'.';setup()};
+ if(sb){const b=document.createElement('button');b.className='ghost big';b.style.marginTop='10px';
+  if(U){b.textContent='تسجيل خروج ('+U.email+')';b.onclick=async()=>{try{await sb.auth.signOut()}catch(e){}U=null;try{localStorage.removeItem('rr_guest')}catch(e){}H={log:[],pd:{},books:[],notes:[],rl:[]};OS=[];S=null;persist();DB.save();login()}}
+  else{b.textContent='سجّلي دخول لحفظ بياناتك على الكلاود';b.onclick=()=>login()}
+  app.append(b)}
+ $('st').onclick=()=>{
+  if(String($('bs').value)==='-2'){$('qm').textContent='اختاري كتاب للجلسة. خيار بدون كتاب للتسجيل السريع بس.';return}
+  const bid=+$('bs').value;let bb=H.books.find(x=>x.id===bid);
+  if(!bb){const t=$('book').value.trim(),xp=String($('bs').value)==='-1';if(!t){$('book').focus();return}bb={kind:xp?'explore':'full',ex:xp?mkEx():null,id:Date.now()+1,title:t,author:'',total:+$('bpg').value||0,subj:'',status:'reading',read:0,mins:0,rating:0,notes:'',start:dk(Date.now()),end:''};H.books.push(bb)}
+  S={book:bb.title,bid:bb.id,n:+$('n').value,m:+$('m').value,b:5,cur:1,pocket:[],pk:0,pages:0,dis:0,mins:0,id:Date.now(),done:0,md:H.rm||'paper'};OS.forEach(pauseS);OS.push(S);
+  if(bb){H.sel=bb.id;if(bb.status!=='done')bb.status='reading';if(!bb.start)bb.start=dk(Date.now());DB.save();pushBook(bb)}
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}
+  go('read')};
 }
-
-/* ===== جلب النص ===== */
-/* عدد صفحات الكتاب: من بيانات الكتاب، وإلا من ملفات أرشيف الجانبية، وإلا من فواصل نص أرشيف (للعدّ بس) */
-async function getPageCount(id, meta){
-  const m = meta.metadata || {};
-  const ic = parseInt(Array.isArray(m.imagecount) ? m.imagecount[0] : m.imagecount, 10);
-  if (ic > 0) return ic;
-  const base = "https://archive.org/download/" + encodeURIComponent(id) + "/";
-  const names = (meta.files || []).map(f => f.name);
-  const url = re => { const n = names.find(x => re.test(x)); return n ? base + n.split("/").map(encodeURIComponent).join("/") : null; };
-  try {
-    const u = url(/_page_numbers\.json$/i);
-    if (u){ const r = await fetch(u); if (r.ok){ const d = await r.json(); const c = (d.pages || []).length; if (c > 0) return c; } }
-  } catch(e){}
-  try {
-    const u = url(/_scandata\.xml$/i);
-    if (u){ const r = await fetch(u); if (r.ok){ const c = ((await r.text()).match(/<page[\s>]/g) || []).length; if (c > 0) return c; } }
-  } catch(e){}
-  try {
-    const u = url(/_djvu\.txt$/i);
-    if (u){ const r = await fetch(u); if (r.ok){ const parts = (await r.text()).split("\f"); if (!parts[parts.length-1].trim()) parts.pop(); if (parts.length >= 5) return parts.length; } }
-  } catch(e){}
-  return 0;
+function setPh(ph){
+ S.ph=ph;S.fired=0;S.paused=0;
+ if(ph==='read'){S.stp=0;S.c0=mPages(ymOf(new Date()));S.end=Date.now()+S.m*60000}
+ if(ph==='break')S.end=Date.now()+S.b*60000;
 }
-async function fetchBook(id){
-  const metaRes = await fetch("https://archive.org/metadata/"+encodeURIComponent(id));
-  if (!metaRes.ok) throw new Error("ما قدرت أوصل لبيانات الكتاب.");
-  const meta = await metaRes.json();
-  if (!meta.files) throw new Error("الكتاب مش موجود أو الرابط غلط.");
-  const title = (meta.metadata && (Array.isArray(meta.metadata.title)?meta.metadata.title[0]:meta.metadata.title)) || id;
-  let imagecount = await getPageCount(id, meta);
-  if (!imagecount){
-    const a = parseInt(prompt("ما قدرت أعرف عدد صفحات الكتاب تلقائياً. اكتبي عدد صفحاته (رقم تقريبي بيكفي):") || "", 10);
-    if (a >= 1 && a <= 5000) imagecount = a;
-  }
-  if (!imagecount) throw new Error("ما عرفت عدد صفحات الكتاب، فما منقدر نقرأه من الصور.");
-  return { title, imagecount };
-}
-
-/* ===== تنظيف مجاني + تقطيع ===== */
-/* أخطاء OCR شائعة وآمنة (كلمات ما بتكون صحيحة بالعربي). ضيفي عليها من عندك: ["الغلط","الصح"] */
-const FIXES = [
-  ["أحلاق","أخلاق"], ["الأحيرة","الأخيرة"], ["الاحيرة","الأخيرة"], ["النراع","النزاع"],
-  ["املك","الملك"], ["اللإستيلاء","للاستيلاء"], ["الإستيلاء","الاستيلاء"]
-];
-const AR = "\\u0621-\\u064A";
-function normalizeChars(t){
-  const digits = {"۰":"٠","۱":"١","۲":"٢","۳":"٣","۴":"٤","۵":"٥","۶":"٦","۷":"٧","۸":"٨","۹":"٩"};
-  t = t.replace(/[۰-۹]/g, d => digits[d])
-       .replace(/[کڪ]/g,"ك").replace(/ی/g,"ي").replace(/[ھہۂ]/g,"ه").replace(/ە/g,"ه").replace(/ۃ/g,"ة")
-       .replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g,"")
-       .replace(/ـ+/g,"")                                       // التطويل
-       .replace(/\.{3,}|…|·{2,}/g," ")                          // نقاط الفهارس
-       .replace(/[«»"“”„]/g," ")                                // علامات تنصيص بتخرّب القراءة
-       .replace(/([\u0600-\u06FF])['’‘`´]+(?=[\u0600-\u06FF])/g,"$1 ")  // فاصلة عالقة بنص الكلمات
-       .replace(/\(\s*[\d٠-٩]+\s*\)|\[\s*[\d٠-٩]+\s*\]/g," ")    // أرقام الهوامش (١)
-       .replace(/([\u0621-\u064A]),(?=\s)/g,"$1،").replace(/([\u0621-\u064A])\?/g,"$1؟");
-  for (const [a,b] of FIXES)
-    t = t.replace(new RegExp("(?<![" + AR + "])([وفب]?)" + a + "(?![" + AR + "])","g"), (m, p) => p + b);
-  return t;
-}
-/* عناوين الفصول: سطر قصير بيبدأ بـ الفصل/الباب/المبحث/... ومش جملة ومش منتهي برقم صفحة */
-const HEAD_RE = /^(?:ال)?(?:فصل|باب|مبحث|مطلب|قسم|جزء|مقدمة|تمهيد|خاتمة|فهرس)(?![\u0621-\u064A])/;
-const BOOK_RE = /^كتاب(?![\u0621-\u064A])/;
-function isHeading(l){
-  if (l.length < 3 || l.length > 70 || l.split(/\s+/).length > 10) return false;
-  if (/[.،؛:]\s*$/.test(l) || /[\d٠-٩]\s*$/.test(l)) return false;
-  return HEAD_RE.test(l) || (BOOK_RE.test(l) && l.length <= 40);
-}
-function chunkPara(p){
-  const out = [], MAX = 320;
-  if (p.length <= MAX) return [p];
-  const sents = p.split(/(?<=[.!؟?۔؛:])\s+/);
-  let cur = "";
-  for (let s of sents){
-    while (s.length > MAX){                  // جملة طويلة جداً: قصّها عند مسافة
-      let cut = s.lastIndexOf(" ", MAX); if (cut < 60) cut = MAX;
-      if (cur){ out.push(cur); cur=""; }
-      out.push(s.slice(0,cut).trim()); s = s.slice(cut).trim();
-    }
-    if ((cur+" "+s).trim().length > MAX){ if (cur) out.push(cur); cur = s; }
-    else cur = (cur+" "+s).trim();
-  }
-  if (cur) out.push(cur);
-  return out;
-}
-/* ===== معالجة كتلة أسطر (متن أو حاشية) وبناء المقاطع ===== */
-function makeSink(){ return { out:[], foot:[], toc:[], page:[], cur:0 }; }
-function emitTo(s, text, isFoot){
-  text = text.replace(/\s+([.،؛؟!:])/g,"$1").replace(/\s{2,}/g," ").trim();
-  if (text.length > 1) chunkPara(text).forEach(c => { s.out.push(c); s.foot.push(isFoot); s.page.push(s.cur); });
-}
-function processBlock(s, ls, isFoot, keep){
-  normalizeChars(ls.join("\n")).split(/\n\s*\n/).forEach(par => {
-    let buf = [];
-    for (const l0 of par.split("\n")){
-      const l = l0.trim(); if (!keep(l)) continue;
-      if (!isFoot && isHeading(l)){                       // العنوان بياخد مقطع لحاله وبينضاف للفهرس
-        emitTo(s, buf.join(" "), false); buf = [];
-        s.out.push(l.replace(/\s{2,}/g," ")); s.foot.push(false); s.page.push(s.cur); s.toc.push({ i: s.out.length-1, t: l });
-        continue;
-      }
-      buf.push(l);
-    }
-    emitTo(s, buf.join(" "), isFoot);
-  });
-}
-/* نص رجعلنا من Gemini لصفحة وحدة: الحواشي بعد سطر فاصل ______ */
-function chunkGemini(text){
-  const s = makeSink();
-  const lines = text.replace(/\r/g,"").split("\n");
-  const cut = lines.findIndex(l => /^[_=\-]{4,}$/.test(l.trim()));
-  const keepAll = l => !!l;
-  processBlock(s, cut < 0 ? lines : lines.slice(0,cut), false, keepAll);
-  if (cut >= 0) processBlock(s, lines.slice(cut+1), true, keepAll);
-  return s;
-}
-
-/* ===== استبدال صفحة بنص مستخلص من الصورة ===== */
-function firstOf(pg){ const i = state.page.indexOf(pg); return i < 0 ? 0 : i; }
-function toPos(k){ const pg = state.page[k] ?? 0; return [pg, k - firstOf(pg)]; }
-function fromPos(pos){
-  const n = state.chunks.length, P = state.page;
-  let i = P.indexOf(pos[0]); if (i < 0){ i = P.findIndex(x => x >= pos[0]); if (i < 0) i = n-1; }
-  let last = i; while (last+1 < n && P[last+1] === P[i]) last++;
-  return Math.max(0, Math.min(i + (pos[1]||0), last));
-}
-function applyPage(pg, text){
-  const s = chunkGemini(text); if (!s.out.length) return false;
-  const P = state.page;
-  let start = P.findIndex(x => x >= pg); if (start < 0) start = P.length;
-  let end = start-1; while (end+1 < P.length && P[end+1] === pg) end++;
-  const delta = s.out.length - (end-start+1);
-  state.chunks.splice(start, end-start+1, ...s.out);
-  state.foot.splice(start, end-start+1, ...s.foot);
-  state.page.splice(start, end-start+1, ...s.out.map(() => pg));
-  state.marks = state.marks.map(k => k > end ? k+delta : (k >= start ? start : k));
-  state.toc = state.toc.filter(x => x.i < start || x.i > end)
-    .map(x => x.i > end ? { ...x, i: x.i+delta } : x)
-    .concat(s.toc.map(x => ({ ...x, i: x.i+start }))).sort((a,b) => a.i-b.i);
-  state.heads = new Set(state.toc.map(x => x.i));
-  if (state.idx > end) state.idx += delta; else if (state.idx >= start) state.idx = start;
-  state.imgDone.add(pg);
-  return true;
-}
-function appKey(){
-  let k = localStorage.getItem("abr_appkey");
-  if (!k){ k = (prompt("اكتبي مفتاح التطبيق (APP_KEY اللي حطيتيه بـ Supabase):") || "").trim(); if (k) localStorage.setItem("abr_appkey", k); }
-  return k;
-}
-async function callExtractOnce(id, leaf, payload){
-  const key = appKey(); if (!key) throw new Error("لازم مفتاح التطبيق.");
-  let r;
-  try {
-    r = await fetch(SUPABASE_URL + "/functions/v1/extract-page", {
-      method:"POST", headers:{ "Content-Type":"application/json", "x-app-key":key, "apikey":SUPABASE_KEY },
-      body: JSON.stringify(payload || { id, leaf })
-    });
-  } catch(e){
-    throw new Error("ما قدرت أوصل للـ Edge Function. تأكدي إنها اسمها extract-page بالضبط ومنشورة، وإن Verify JWT مطفي (أحياناً بيرجع يشتغل بعد تعديل الكود).");
-  }
-  let d = {}; try { d = await r.json(); } catch(e){}
-  if (r.status === 404) throw new Error("الـ function اسمها extract-page مش موجودة بمشروعك (404).");
-  if (r.status === 401){
-    if (d.error){ localStorage.removeItem("abr_appkey"); throw new Error("مفتاح التطبيق غلط. اضغطي الزر مرة ثانية واكتبيه من جديد."); }
-    throw new Error("Supabase رفض الطلب (401): طفّي Verify JWT للـ function. " + (d.message || ""));
-  }
-  if (r.status === 429) throw new Error("وصلتي لحد Gemini المجاني. استني شوي (أو لبكرا) وجرّبي.");
-  if (r.status === 503) throw Object.assign(new Error("Gemini عليه ضغط حالياً (مؤقت). جرّبي بعد دقيقة."), { retry:true });
-  if (!r.ok || !d.text){
-    console.warn("extract-page:", d);
-    const more = d.tried ? " | " + d.tried.join(" ; ").slice(0, 400) : "";
-    throw new Error((d.error || d.message || ("فشل جلب الصفحة (" + r.status + ")")) + more);
-  }
-  return d.text;
-}
-async function callExtract(id, leaf, payload){
-  try { return await callExtractOnce(id, leaf, payload); }
-  catch(e){
-    if (!e.retry) throw e;
-    say("Gemini مشغول، عم أعيد المحاولة بعد شوي...");
-    await new Promise(r => setTimeout(r, 7000));
-    return await callExtractOnce(id, leaf, payload);
-  }
-}
-function extractPage(pg, force){
-  if (!force && state.imgDone.has(pg)) return Promise.resolve();
-  if (state.busy.has(pg)) return state.busy.get(pg);
-  const bookId = state.id;
-  const pr = (async () => {
-    let text = force ? null : state.cache.get(pg);
-    if (text == null){
-      text = state.kind === "pdf" ? await pdfExtract(pg) : await callExtract(bookId, pg);
-      if (state.id !== bookId) return;
-      if (sb) sb.from("book_pages").upsert({ book_id:bookId, leaf:pg, text, updated_at:new Date().toISOString() }).then(({error}) => { if (error) console.warn("Supabase pages:", error.message); });
-    }
-    if (state.id !== bookId) return;
-    if (!applyPage(pg, text)) throw new Error("النص المستخلص فاضي.");
-    if (state.kind === "pdf"){ const real = state.chunks.filter(c => !c.startsWith("⏳")); if (real.length) state.lang = detectLang(real); }
-    render(); saveSoon();
-  })().finally(() => state.busy.delete(pg));
-  state.busy.set(pg, pr);
-  return pr;
-}
-function ensureCurrent(){
-  if (!state.id || !imgReady()) return;
-  const pg = state.page[state.idx];
-  if (state.imgDone.has(pg) || state.busy.has(pg)) return;
-  say("عم أقرأ الصفحة " + (pg+1) + " من الصورة...");
-  extractPage(pg).then(() => say("تمت قراءة الصفحة " + (pg+1) + " من الصورة.")).catch(e => say(e.message, true));
-}
-function imgReady(){ return state.pagesN >= 1 && state.page.length === state.chunks.length; }
-function prefetch(pg){
-  for (const q of [pg+1, pg+2]){
-    if (q < state.pagesN && !state.imgDone.has(q) && !state.busy.has(q))
-      state.queue = state.queue.then(() => state.useImg ? extractPage(q) : null).catch(() => {});
-  }
-}
-
-/* ===== العرض ===== */
-function lbl(k){ return state.kind === "article" ? "مقطع " + (k+1) : "ص " + ((state.page[k] ?? 0) + 1); }
-function renderArticle(){
-  const R = $("reader"), c = state.chunks, i = state.idx;
-  const from = Math.max(0, i-3), to = Math.min(c.length, i+16);
-  R.innerHTML = "";
-  for (let k = from; k < to; k++){
-    const d = document.createElement("div");
-    d.className = "chunk" + (k<i?" past":"") + (k===i?" cur":"") + (state.marks.includes(k)?" mark":"") + (state.heads.has(k)?" head":"");
-    d.textContent = c[k]; d.tabIndex = 0;
-    d.onclick = () => go(k, state.playing);
-    d.onkeydown = e => { if (e.key==="Enter") go(k, true); };
-    R.appendChild(d);
-  }
-  $("seek").max = Math.max(0, c.length-1); $("seek").value = i;
-  $("posTxt").textContent = "مقطع " + (i+1) + " من " + c.length;
-  $("pct").textContent = Math.round(((i+1) / Math.max(1, c.length)) * 100) + "%";
-  R.style.fontSize = $("fs").value + "rem";
-  const cur = R.querySelector(".cur"); if (cur) cur.scrollIntoView({block:"center", behavior:"smooth"});
-  renderMarks();
-}
-function updateGo(){
-  const art = state.kind === "article", total = art ? state.chunks.length : state.pagesN;
-  $("goLbl").textContent = art ? "مقطع" : "صفحة";
-  $("goPage").placeholder = "1-" + total; $("goPage").max = total;
-}
-function goToNumber(n){
-  if (!state.id) return;
-  const art = state.kind === "article", total = art ? state.chunks.length : state.pagesN;
-  if (n === undefined) n = parseInt($("goPage").value, 10);
-  if (!(n >= 1 && n <= total)){ say("اكتبي رقم من 1 لـ " + total + ".", true); return; }
-  let k = art ? n-1 : state.page.indexOf(n-1);
-  if (k < 0) k = Math.max(0, state.page.findIndex(x => x >= n-1));
-  $("goPage").value = "";
-  go(k, true);
+function go(ph){setPh(ph);view='session';persist();render()}
+function pauseS(X){if(!X.paused&&(X.ph==='read'||X.ph==='break')){X.rem=X.end-Date.now();X.paused=1;X.auto=1}}
+function lab(X){const st=X.ph==='read'?'قراءة':X.ph==='break'?'استراحة':'خلصتي، سجّلي صفحاتك';const t=(X.ph==='read'||X.ph==='break')?(X.paused?' | موقوفة '+fmt(X.rem):' | '+fmt(X.end-Date.now())):'';return 'مرحلة '+X.cur+'/'+X.n+' | '+st+t}
+function openSess(X){OS.forEach(o=>{if(o!==X)pauseS(o)});if(X.paused&&X.auto){X.end=Date.now()+X.rem;X.paused=0;X.auto=0}S=X;view='session';persist();render()}
+function closeSess(X){const k=S;S=X;saveSess();S=k;OS=OS.filter(x=>x!==X);if(S===X)S=null;persist();setup()}
+function osUI(){const el=$('os');if(!el)return;el.innerHTML='';
+ OS.forEach(X=>{const d=document.createElement('div');d.className='card';
+  const h=document.createElement('div');h.className='cr';const n=document.createElement('span');n.textContent=X.book;const b=document.createElement('b');b.id='os'+X.id;b.style.fontSize='1rem';b.textContent=lab(X);h.append(n,b);
+  const r=document.createElement('div');r.className='row';
+  const o=document.createElement('button');o.textContent='فتح';o.onclick=()=>openSess(X);
+  const c=document.createElement('button');c.className='ghost';c.textContent='إغلاق';
+  c.onclick=()=>{if(c.dataset.s)closeSess(X);else{c.dataset.s=1;c.textContent='متأكدة؟ اضغطي كمان مرة'}};
+  r.append(o,c);d.append(h,r);el.append(d)})}
+function trail(){let h='<div class="trail">';for(let i=1;i<=S.n;i++){const d=i<S.cur||(S.ph!=='read'&&i===S.cur),c=S.ph==='read'&&i===S.cur;h+=`<div class="nd ${d?'done':c?'cur':''}">${d?'✓':i}</div>`}return h+'</div>'}
+function drawList(el,edit){
+ el.innerHTML='';
+ S.pocket.forEach((it,i)=>{const li=document.createElement('li'),sp=document.createElement('span');sp.textContent=it.t;
+  if(edit){const cb=document.createElement('input');cb.type='checkbox';cb.checked=it.d;cb.onchange=()=>{it.d=cb.checked;li.className=it.d?'d':'';setNoteDone(it)};li.className=it.d?'d':'';li.append(cb)}
+  li.append(sp);el.append(li)});
 }
 function render(){
-  updateGo();
-  if (state.kind === "article"){ renderArticle(); return; }
-  const R = $("reader"), c = state.chunks, i = state.idx, P = state.page;
-  const cp = P[i] ?? 0, from = Math.max(0, cp-4), to = Math.min(state.pagesN-1, cp+12);
-  R.innerHTML = "";
-  let curPg = -1, box = null;
-  for (let k = 0; k < c.length; k++){
-    const pg = P[k] ?? 0;
-    if (pg < from) continue;
-    if (pg > to) break;
-    if (pg !== curPg){                                       // بداية صفحة جديدة: عنوان "ص n" قابل للفتح والإغلاق
-      curPg = pg;
-      const dd = document.createElement("details"); dd.className = "pg" + (pg === cp ? " curpg" : "");
-      const sum = document.createElement("summary");
-      sum.textContent = "ص " + (pg+1) + "   " + (state.imgDone.has(pg) ? "✓" : "⏳");
-      dd.appendChild(sum);
-      dd.open = pg === cp || state.openPages.has(pg);
-      dd.addEventListener("toggle", () => {
-        if (pg === (state.page[state.idx] ?? 0)) return;     // الصفحة الحالية بتضل مفتوحة
-        if (dd.open) state.openPages.add(pg); else state.openPages.delete(pg);
-      });
-      R.appendChild(dd); box = dd;
-    }
-    const d = document.createElement("div");
-    d.className = "chunk" + (k<i?" past":"") + (k===i?" cur":"") + (state.marks.includes(k)?" mark":"") + (state.foot[k]?" foot"+(state.skip?" skipped":""):"") + (state.heads.has(k)?" head":"");
-    d.textContent = c[k]; d.tabIndex = 0;
-    d.onclick = () => go(k, state.playing);
-    d.onkeydown = e => { if (e.key==="Enter") go(k, true); };
-    box.appendChild(d);
-  }
-  $("seek").max = Math.max(0, c.length-1); $("seek").value = i;
-  $("posTxt").textContent = "ص " + (cp+1) + " من " + state.pagesN;
-  $("pct").textContent = Math.round(((cp+1) / Math.max(1, state.pagesN)) * 100) + "%";
-  R.style.fontSize = $("fs").value + "rem";
-  const cur = R.querySelector(".cur"); if (cur) cur.scrollIntoView({block:"center", behavior:"smooth"});
-  renderMarks();
+ view='session';
+ const done=S.cur-1+(S.ph==='read'?0:1);
+ const tree=trees[Math.min(4,Math.floor(done/S.n*4))];
+ if(S.ph==='read'){
+  app.innerHTML=`<div class="top"><button class="ghost" id="hm" style="padding:6px 14px;font-size:.95rem">الرئيسية</button><span id="bk"></span><span>مرحلة ${S.cur} من ${S.n}</span></div>
+  <div class="tree">${tree}</div><div class="time" id="tm">${fmt(S.paused?S.rem:S.end-Date.now())}</div>
+  <div class="bar"><i id="bf"></i></div>${trail()}<div class="card"><div class="cr"><span>صفحات هالجلسة</span><b id="sc">0</b></div><p class="mut" id="sd"></p>
+  <div class="pk"><input id="pn" type="number" min="1" max="500" inputmode="numeric" placeholder="كم صفحة قريتي؟"><button id="pa2">+ أضيف</button></div>
+  <div class="row"><button id="p1">✓ صفحة +1</button><button class="ghost" id="pm">↩ تراجع</button></div>
+  <div class="cr" style="margin-top:14px"><span>صفحات الشهر</span><b id="pc"></b></div><div class="bar"><i id="pb"></i></div></div>
+  <h3>جيب الفضول</h3><p class="mut">خطر ببالك شي بدك تدوري عليه؟ اكتبيه هون وكمّلي قراءة. بتدوري عليه بالاستراحة.</p>
+  <div class="pk"><input id="pi" placeholder="مثلًا: مين كان هالشخص؟"><button id="pa">سجّلي</button></div>
+  <ul id="pl"></ul>
+  <div class="row"><button class="ghost" id="pz">وقفة</button><button class="ghost" id="ds">شردت</button></div>
+  <p class="msg" id="ms"></p>`;
+  $('bk').textContent=(MDI[S.md||'paper']||'')+' '+S.book;drawList($('pl'),false);pcUI();
+  const sa=k=>{S.hist=S.hist||[];const d=addPages(k);if(d)S.hist.push(d);if(S.hist.length>30)S.hist.shift();pcUI()};
+  $('p1').onclick=()=>sa(1);
+  $('pa2').onclick=()=>{const n=Math.floor(+$('pn').value);if(n>0&&n<=500){sa(n);$('pn').value=''}};$('pn').onkeydown=e=>{if(e.key==='Enter')$('pa2').onclick()};
+  $('pm').onclick=()=>{S.hist=S.hist||[];const k=S.hist.pop();if(k)addPages(-k);pcUI()};
+  const add=()=>{const v=$('pi').value.trim();if(!v)return;S.pocket.push({t:v,d:false,nid:addNote(v,S).id});S.pk++;$('pi').value='';drawList($('pl'),false);$('pi').focus()};
+  $('pa').onclick=add;$('pi').onkeydown=e=>{if(e.key==='Enter')add()};
+  $('ds').onclick=()=>{S.dis++;$('ms').textContent=cheer[Math.floor(Math.random()*cheer.length)]};
+  $('pz').onclick=()=>{if(S.paused){S.end=Date.now()+S.rem;S.paused=0;$('pz').textContent='وقفة'}else{S.rem=S.end-Date.now();S.paused=1;$('pz').textContent='كمّلي'}};if(S.paused)$('pz').textContent='كمّلي';
+ }else{
+  const last=S.ph==='last';
+  app.innerHTML=`<div class="top"><button class="ghost" id="hm" style="padding:6px 14px;font-size:.95rem">الرئيسية</button><span></span></div><div class="tree">${last?'🌳':'☕'}</div>
+  <h2 style="text-align:center">${last?'خلصتي الرحلة!':'استراحة'}</h2>
+  ${last?'':`<div class="time" id="tm">${fmt(S.paused?S.rem:S.end-Date.now())}</div><div class="bar"><i id="bf"></i></div><p class="mut" style="text-align:center">قومي، مدّي جسمك، اشربي ماي.</p>`}
+  <h3>وقت الفضول</h3><p class="mut" id="pe"></p><ul id="pl"></ul>
+  <label for="pg">كم صفحة قريتي بهالمرحلة؟</label><input id="pg" type="number" min="0" inputmode="numeric" placeholder="0">
+  <button class="big" id="nx">${last?'شوفي نتيجتك':'خلصت الاستراحة، يلا نكمّل'}</button>`;
+  $('pg').value=Math.max(0,mPages(ymOf(new Date()))-S.c0)||'';
+  $('pe').textContent=S.pocket.length?'دوري على هالأشياء هلأ، ورتّبي اللي خلصتيه:':'ما سجلتي شي هالمرة. قراءة صافية!';
+  drawList($('pl'),true);
+  $('nx').onclick=()=>{const v=+$('pg').value||0,ck=Math.max(0,mPages(ymOf(new Date()))-S.c0);if(v>ck)addPages(v-ck);S.pages+=v;saveSess();S.pocket=S.pocket.filter(x=>!x.d);if(last)finish();else{S.cur++;go('read')}};
+ }
+ $('hm').onclick=()=>{persist();setup()};
+ tick();
 }
-function renderToc(){
-  const L = $("tocList"); L.innerHTML = "";
-  const n = state.chunks.length, q = $("tocQ").value.trim();
-  let items = state.toc, note = items.length ? "عناوين لقيتها: " + items.length : "";
-  if (!items.length){
-    items = []; for (let p=0; p<10; p++) items.push({ i: Math.floor(n*p/10), t: p ? p*10 + "% من " + (state.kind === "article" ? "المقال" : "الكتاب") : (state.kind === "article" ? "بداية المقال" : "بداية الكتاب") });
-    note = "ما لقيت عناوين فصول واضحة بالنص، فعملت نقاط انتقال كل 10%.";
-  }
-  const shown = (q ? items.filter(x => x.t.includes(q)) : items);
-  const cap = 400;
-  shown.slice(0, cap).forEach(x => {
-    const b = document.createElement("button");
-    b.append(x.t); const s = document.createElement("small"); s.textContent = "  " + lbl(x.i); b.appendChild(s);
-    b.onclick = () => { $("tocBox").classList.add("hide"); go(x.i, true); };
-    L.appendChild(b);
-  });
-  if (shown.length > cap) note += " (بعرض أول " + cap + "، استخدمي البحث)";
-  if (q && !shown.length) note = "ما في نتيجة.";
-  $("tocNote").textContent = note;
+function tick(){
+ const keep=S,vis=view==='session';let rk=0,ro=0;
+ for(const X of OS){
+  if(X.paused||X.ph==='last'||X.ph==='done')continue;
+  const rem=X.end-Date.now(),e=$('os'+X.id);
+  if(e)e.textContent=lab(X);
+  if(X===keep&&vis){const tm=$('tm');if(tm)tm.textContent=fmt(rem);const bf=$('bf');if(bf){const tot=(X.ph==='read'?X.m:X.b)*60000;bf.style.width=Math.min(100,(1-rem/tot)*100)+'%'}document.title=fmt(rem)+' | '+(X.ph==='read'?'اقرأي':'استراحة')}
+  if(rem<=0&&!X.fired){X.fired=1;if(!(SCH.end===X.end&&AC&&AC.state==='running'))beep();
+   if(X.ph==='read'){S=X;S.mins+=S.m;S.done++;bookMins(S);saveSess();setPh(S.cur===S.n?'last':'break');S=keep;if(X===keep)rk=1;else ro=1}
+   else if(X===keep&&vis&&$('nx'))$('nx').textContent='خلصت الاستراحة، يلا نكمّل'}}
+ if(rk&&vis)render();else if(ro||rk)osUI();
+ sched();alSync();
+ if(Date.now()-lp>3000){lp=Date.now();persist()}
 }
-function renderMarks(){
-  const M = $("marks"); M.innerHTML = "";
-  state.marks.slice().sort((a,b)=>a-b).forEach(k=>{
-    const b = document.createElement("button");
-    b.textContent = "🔖 " + lbl(k);
-    b.onclick = () => go(k, false);
-    b.oncontextmenu = e => { e.preventDefault(); state.marks = state.marks.filter(x=>x!==k); saveSoon(true); render(); };
-    b.title = "اضغط للانتقال، ضغطة مطوّلة/يمين لحذف العلامة";
-    M.appendChild(b);
-  });
+function finish(){
+ S.ph='done';saveSess();OS=OS.filter(x=>x!==S);persist();
+ document.title='خلصتي!';
+ app.innerHTML=`<div class="tree">🌳</div><h2 style="text-align:center">رحلة كاملة!</h2>
+ <p class="mut" style="text-align:center" id="sm"></p>
+ <div class="st"><div><b>${S.mins}</b>دقيقة قراءة</div><div><b>${S.pages}</b>صفحة</div><div><b>${S.pk}</b>فضول سجلتيه</div><div><b>${S.dis}</b>مرة شردتي ورجعتي</div></div>
+ <button class="big" id="again">رحلة جديدة</button>`;
+ $('sm').textContent='خلصتي "'+S.book+'" لهالجلسة. كل فضول سجلتيه كان وقفة أقل بالقراءة.';
+ $('again').onclick=setup;
 }
+function dk(t){const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function ago(i){const d=new Date();d.setHours(12);d.setDate(d.getDate()-i);return d}
+function dl(n,t,ty){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:ty}));a.download=n;a.click()}
+function mkEx(){return{intro:0,toc:0,heads:0,concl:0,target:20,lang:'',note:'',verdict:''}}
+let lt='full',qmsg='';
+const ST={want:'بدي أقراها',reading:'عم أقراها',done:'خلصتها'};
+ const NM={intro:'المقدمة',toc:'الفهرس',heads:'العناوين والفصول',concl:'الخاتمة'};
+ const exCard=b=>{const e=b.ex||{},n=Object.keys(NM).filter(k=>e[k]).length,tg=e.target||20,pc=Math.round(n/4*50+Math.min(1,(b.read||0)/tg)*50);
+  return `<div class="card"><div class="cr"><span><b>🔎 ${esc(b.title)}</b>${b.author?'<br><small class="mut">'+esc(b.author)+'</small>':''}</span><span>${n}/4</span></div>
+  <div class="bar"><i style="width:${pc}%"></i></div><p class="mut">قريتي ${b.read||0} من حوالي ${tg} صفحة، مش لازم بالضبط</p>
+  ${Object.keys(NM).map(k=>`<label class="ck"><input type="checkbox" data-a="ck" data-i="${b.id}" data-k="${k}" ${e[k]?'checked':''}> ${NM[k]}</label>`).join('')}
+  <div class="row"><button data-a="go" data-i="${b.id}">ابدأ جلسة</button><button class="ghost" data-a="vd" data-i="${b.id}">خلصت الاستكشاف</button></div>
+  <div class="row"><button class="ghost" data-a="ed" data-i="${b.id}">تعديل</button></div></div>`};
+ const exDone=b=>{const e=b.ex||{};return `<div class="card"><div class="cr"><span><b>🔎 ${esc(b.title)}</b></span><span>اكتفيتي</span></div><p class="mut">لغته: ${esc(e.lang||'-')} | ${b.read||0} صفحة${e.end?' | '+e.end:''}</p>${e.note?`<p>${esc(e.note)}</p>`:''}<div class="row"><button data-a="up" data-i="${b.id}">كمّلي قراءته</button><button class="ghost" data-a="ed" data-i="${b.id}">تعديل</button></div></div>`};
 
-/* ===== القراءة الصوتية ===== */
-function loadVoices(){
-  const all = speechSynthesis.getVoices();
-  const ar = all.filter(v => /^ar([-_]|$)/i.test(v.lang) || /arab|عرب/i.test(v.name));
-  state.voices = ar.length ? ar : all;
-  const S = $("voice"), prev = S.value; S.innerHTML = "";
-  const auto = document.createElement("option"); auto.value = -1; auto.textContent = "تلقائي (النظام بيختار صوت عربي)"; S.appendChild(auto);
-  state.voices.forEach((v,i)=>{ const o=document.createElement("option"); o.value=i; o.textContent=v.name+" ("+v.lang+")"; S.appendChild(o); });
-  if (prev !== "") S.value = prev; else S.value = ar.length ? 0 : -1;
-  if (ar.length) { if ($("msg").textContent.startsWith("ما ظهر")) say("لقيت " + ar.length + " صوت عربي."); }
-  else say("ما ظهر صوت عربي بالقائمة، فاخترت الوضع التلقائي: بيطلب من النظام صوت عربي مباشرة. اضغطي اقرأ وجرّبي.", true);
+function exTable(){const a=H.books.filter(b=>b.kind==='explore'||(b.ex&&b.ex.verdict));if(!a.length)return '';const c=v=>v?'✓':'·';
+ return `<h3>جدول الاستكشاف</h3><div style="overflow-x:auto"><table class="tb"><tr><th>الكتاب</th><th>مقدمة</th><th>فهرس</th><th>عناوين</th><th>خاتمة</th><th>صفحات</th><th>لغته</th><th>الحالة</th></tr>
+ ${a.map(b=>{const e=b.ex||{},st=e.verdict==='cont'?'كمّلت':e.verdict==='later'?'أجّلت':e.verdict==='stop'?'اكتفيت':'عم أستكشفه';return `<tr><td>${esc(b.title)}</td><td>${c(e.intro)}</td><td>${c(e.toc)}</td><td>${c(e.heads)}</td><td>${c(e.concl)}</td><td>${b.read||0}/${e.target||20}</td><td>${esc(e.lang||'-')}</td><td>${st}</td></tr>`}).join('')}</table></div>`}
+function bookClick(e){const d=e.target.dataset||{};if(d.t&&view==='lib'){lt=d.t;lib();return}if((view!=='lib'&&view!=='home')||!d.a)return;const id=+d.i;
+ const rf=()=>{const y=window.scrollY||0;if(view==='home')setup();else lib();if(window.scrollTo)window.scrollTo(0,y)};
+ if(d.a==='go'){H.sel=id;DB.save();setup()}
+ else if(d.a==='ed')editBook(id);
+ else if(d.a==='vd')verdict(id);
+ else if(d.a==='up'){const b=H.books.find(x=>x.id===id);if(b){b.kind='full';b.status='reading';if(b.ex)b.ex.verdict='cont';DB.save();pushBook(b);rf()}}
+ else if(d.a==='ck'){const b=H.books.find(x=>x.id===id);if(b){b.ex=b.ex||mkEx();b.ex[d.k]=e.target.checked?1:0;DB.save();pushBook(b);rf()}}}
+function lib(){
+ view='lib';document.title='مكتبتي';
+ const B=H.books,td=()=>dk(Date.now());
+ const card=b=>{const pc=b.total?Math.min(100,Math.round((b.read||0)/b.total*100)):0,hr=Math.round((b.mins||0)/6)/10;
+  return `<div class="card"><div class="cr"><span><b>${esc(b.title)}</b>${b.author||b.subj?'<br><small class="mut">'+esc([b.author,b.subj].filter(Boolean).join(' | '))+'</small>':''}</span><span>${b.rating?'★'.repeat(b.rating):''}</span></div>
+  ${b.total?`<div class="bar"><i style="width:${pc}%"></i></div><p class="mut">${b.read||0} من ${b.total} صفحة (${pc}%) | ${hr} ساعة</p>`:`<p class="mut">${b.read||0} صفحة | ${hr} ساعة</p>`}
+  ${modesLn(b)}${b.start?`<p class="mut">بدأتيه: ${b.start}${b.end?' | خلصتيه: '+b.end:''}</p>`:''}${b.notes?`<p>${esc(b.notes)}</p>`:''}
+  <div class="row">${b.status!=='done'?`<button data-a="go" data-i="${b.id}">ابدأ جلسة</button>`:''}<button class="ghost" data-a="ed" data-i="${b.id}">تعديل</button></div></div>`};
+ const grp=st=>{const a=B.filter(b=>b.status===st&&b.kind!=='explore');return a.length?`<h3>${ST[st]}</h3>`+a.map(card).join(''):''};
+ const exg=m=>{const a=B.filter(b=>b.kind==='explore'&&(m==='d'?b.status==='done':b.status!=='done'));return a.length?`<h3>${m==='d'?'استكشفتها':'استكشاف'}</h3>`+a.map(m==='d'?exDone:exCard).join(''):''};
+ app.innerHTML=`<h2>مكتبتي</h2><div id="os"></div>
+ <div class="row"><button class="${lt==='full'?'':'ghost'}" data-t="full">كتب القراءة</button><button class="${lt==='explore'?'':'ghost'}" data-t="explore">🔎 الاستكشاف (${B.filter(b=>b.kind==='explore').length})</button></div>
+ <details class="card"><summary>+ كتاب جديد</summary>
+ <label for="bt">اسم الكتاب</label><input id="bt"><label for="ba">المؤلف</label><input id="ba">
+ <label for="bp">عدد الصفحات</label><input id="bp" type="number" min="0" inputmode="numeric">
+ <label for="bj">التصنيف</label><input id="bj" placeholder="مثلًا: تاريخ، فلسفة، شريعة">
+ <label for="bkd">نوع القراءة</label><select id="bkd"><option value="full">قراءة كاملة</option><option value="explore">استكشاف: تصفّح وجرّب</option></select>
+ <label for="bz">الحالة</label><select id="bz"><option value="want">بدي أقراه</option><option value="reading">عم أقراه</option><option value="done">خلصته</option></select>
+ <button class="big" id="bsv">إضافة</button></details>
+ ${lt==='full'?grp('reading')+grp('want')+grp('done')+(B.some(b=>b.kind!=='explore')?'':'<p class="mut">ما في كتب لسا. ضيفي أول كتاب.</p>'):exg('x')+exg('d')+(B.some(b=>b.kind==='explore')?'':'<p class="mut">ما في كتب استكشاف لسا. ضيفي واحد من "+ كتاب جديد" هون أو من الشاشة الرئيسية.</p>')+exTable()}
+ <button class="big" id="bk">رجوع</button>`;
+ osUI();$('bk').onclick=setup;
+ $('bkd').value=lt;
+ $('bsv').onclick=()=>{const t=$('bt').value.trim();if(!t){$('bt').focus();return}const z=$('bz').value;
+  const b={id:Date.now(),title:t,author:$('ba').value.trim(),total:+$('bp').value||0,subj:$('bj').value.trim(),status:z,read:0,mins:0,rating:0,notes:'',start:z==='want'?'':td(),end:z==='done'?td():'',kind:$('bkd').value,ex:$('bkd').value==='explore'?mkEx():null};
+  H.books.push(b);lt=b.kind==='explore'?'explore':'full';DB.save();pushBook(b);lib()};
+ app.onclick=bookClick;
 }
-if ("speechSynthesis" in window){ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
-else say("متصفحك ما بيدعم القراءة الصوتية.", true);
-
-function step(k, dir){
-  const n = state.chunks.length; k = Math.max(0, Math.min(n-1, k));
-  while (state.skip && state.foot[k] && k+dir >= 0 && k+dir < n) k += dir;
-  return k;
+function editBook(id){
+ view='lib';const b=H.books.find(x=>x.id===id);if(!b)return lib();
+ app.innerHTML=`<h2>تعديل الكتاب</h2>
+ <label for="e1">الاسم</label><input id="e1" value="${esc(b.title)}"><label for="e2">المؤلف</label><input id="e2" value="${esc(b.author||'')}">
+ <label for="e3">عدد الصفحات</label><input id="e3" type="number" min="0" value="${b.total||''}">
+ <label for="e4">صفحات قريتيها</label><input id="e4" type="number" min="0" value="${b.read||0}">
+ <label for="e5">التصنيف</label><input id="e5" value="${esc(b.subj||'')}">
+ <label for="e6">الحالة</label><select id="e6"><option value="want">بدي أقراه</option><option value="reading">عم أقراه</option><option value="done">خلصته</option></select>
+ <label for="e7">تقييمك</label><select id="e7"><option value="0">بدون</option><option value="1">★</option><option value="2">★★</option><option value="3">★★★</option><option value="4">★★★★</option><option value="5">★★★★★</option></select>
+ <label for="e9">تاريخ البداية</label><input id="e9" type="date" value="${esc(b.start||'')}"><label for="e10">تاريخ الانتهاء</label><input id="e10" type="date" value="${esc(b.end||'')}">
+ <label for="e11">نوع القراءة</label><select id="e11"><option value="full">كاملة</option><option value="explore">استكشاف</option></select><label for="e12">هدف صفحات الاستكشاف</label><input id="e12" type="number" min="1" value="${(b.ex&&b.ex.target)||20}">
+ <label for="e8">ملاحظات</label><textarea id="e8" rows="3">${esc(b.notes||'')}</textarea>
+ <div class="row"><button id="es">حفظ</button><button class="ghost" id="ex">إلغاء</button></div><button class="ghost big" id="edl">حذف الكتاب</button>`;
+ $('e6').value=b.status;$('e11').value=b.kind==='explore'?'explore':'full';$('e7').value=b.rating||0;
+ $('ex').onclick=lib;
+ $('es').onclick=()=>{const t=$('e1').value.trim();if(!t)return;b.title=t;b.author=$('e2').value.trim();b.total=+$('e3').value||0;b.read=+$('e4').value||0;b.subj=$('e5').value.trim();b.rating=+$('e7').value;b.notes=$('e8').value.trim();b.kind=$('e11').value;if(b.kind==='explore'||b.ex){b.ex=b.ex||mkEx();b.ex.target=+$('e12').value||20}
+  const z=$('e6').value;if(z!==b.status){b.status=z;const d=dk(Date.now());if(z==='reading'&&!b.start)b.start=d;if(z==='done'&&!b.end)b.end=d}
+  const sd=$('e9').value,ed=$('e10').value;if(sd)b.start=sd;if(ed)b.end=ed;if(b.status!=='done')b.end='';
+  DB.save();pushBook(b);lib()};
+ $('edl').onclick=()=>{if($('edl').dataset.s){H.books=H.books.filter(x=>x.id!==b.id);DB.save();if(sb&&U)try{sb.from('books').delete().eq('id',b.id).then(()=>{},()=>{})}catch(e){}lib()}else{$('edl').dataset.s=1;$('edl').textContent='متأكدة؟ اضغطي كمان مرة'}};
 }
-function speak(){
-  speechSynthesis.cancel();
-  const my = ++state.token;
-  if (state.useImg && imgReady() && !state.imgDone.has(state.page[state.idx])){
-    const pg = state.page[state.idx];
-    say("عم أقرأ الصفحة " + (pg+1) + " من الصورة...");
-    extractPage(pg).then(() => { say("تمت قراءة الصفحة " + (pg+1) + " من الصورة."); })
-      .then(() => true, e => {
-        say(e.message, true); stop(); return false;
-      })
-      .then(ok => { if (ok && my === state.token && state.playing) speakNow(my); });
-    return;
-  }
-  speakNow(my);
+function verdict(id){
+ view='lib';const b=H.books.find(x=>x.id===id);if(!b)return lib();const e=b.ex=b.ex||mkEx();
+ app.innerHTML=`<h2>خلصتي الاستكشاف؟</h2><p class="mut">${esc(b.title)}</p>
+ <label for="v1">لغته وأسلوبه، كيف حسّيتيه؟</label><select id="v1"><option>سهلة وواضحة</option><option>متوسطة</option><option>صعبة بس ممكن</option><option>ثقيلة هلأ</option></select>
+ <label for="v2">انطباعك (اختياري)</label><textarea id="v2" rows="3"></textarea>
+ <h3>شو قرارك؟</h3><div class="row"><button id="vc">بكمّل قراءته</button></div>
+ <div class="row"><button class="ghost" id="vl">بأجّله لوقت ثاني</button><button class="ghost" id="vs">كفاية هيك</button></div>
+ <button class="ghost big" id="vx">رجوع</button>`;
+ $('vx').onclick=lib;
+ const fin=(v,k,st)=>{e.lang=$('v1').value;e.note=$('v2').value.trim();e.verdict=v;e.end=dk(Date.now());if(k)b.kind='full';b.status=st;if(st==='done')b.end=e.end;DB.save();pushBook(b);lib()};
+ $('vc').onclick=()=>fin('cont',1,'reading');$('vl').onclick=()=>fin('later',1,'want');$('vs').onclick=()=>fin('stop',0,'done');
 }
-function speakNow(my){
-  if (state.useImg && imgReady()) prefetch(state.page[state.idx]);
-  const u = new SpeechSynthesisUtterance(state.chunks[state.idx]);
-  const vi = +$("voice").value, v = vi >= 0 ? state.voices[vi] : null;
-  if (state.lang === "en"){ if (v && /^en/i.test(v.lang)){ u.voice = v; u.lang = v.lang; } else u.lang = "en-US"; }
-  else if (v){ u.voice = v; u.lang = v.lang; } else u.lang = "ar-SA";
-  u.rate = +$("rate").value;
-  u.onend = () => { if (my!==state.token || !state.playing) return;
-    const nx = step(state.idx+1, 1);
-    if (nx !== state.idx && !(state.skip && state.foot[nx])){ state.idx = nx; render(); saveSoon(); speak(); }
-    else stop(); };
-  u.onerror = e => { if (my===state.token && e.error!=="interrupted" && e.error!=="canceled"){ say("تعذّرت القراءة: "+e.error, true); stop(); } };
-  speechSynthesis.speak(u);
+let nf='open';
+function notes(){
+ view='notes';document.title='دفتر الفضول';syncPocket();
+ const N=H.notes.slice().sort((a,b)=>b.t-a.t),sh=N.filter(n=>nf==='all'||(nf==='open'?!n.d:n.d));
+ app.innerHTML=`<h2>دفتر الفضول</h2><div id="os"></div>
+ <p class="mut">كل شي بتسجليه بجيب الفضول بينحفظ هون، حتى بعد ما تخلص الجلسة.</p>
+ <div class="pk"><input id="ni" placeholder="سجّلي شي جديد"><button id="na">سجّلي</button></div>
+ <div class="row"><button class="${nf==='open'?'':'ghost'}" data-f="open">لسا</button><button class="${nf==='done'?'':'ghost'}" data-f="done">دوّرت عليه</button><button class="${nf==='all'?'':'ghost'}" data-f="all">الكل (${N.length})</button></div>
+ ${sh.length?`<ul>${sh.map(n=>`<li class="${n.d?'d':''}"><input type="checkbox" data-n="${n.id}" ${n.d?'checked':''}><span style="flex:1">${esc(n.x)}<br><small class="mut">${n.bk?esc(n.bk)+' | ':''}${dk(n.t)}</small></span><button class="ghost" data-x="${n.id}" style="padding:4px 10px">✕</button></li>`).join('')}</ul>`:'<p class="mut">ما في ملاحظات هون.</p>'}
+ <button class="big" id="bk">رجوع</button>`;
+ osUI();$('bk').onclick=setup;
+ const add=()=>{const v=$('ni').value.trim();if(!v)return;addNote(v,null);notes()};
+ $('na').onclick=add;$('ni').onkeydown=e=>{if(e.key==='Enter')add()};
+ app.onclick=e=>{const d=e.target.dataset||{};if(view!=='notes')return;
+  if(d.f){nf=d.f;notes()}
+  else if(d.n){const n=H.notes.find(x=>x.id===+d.n);if(n){n.d=e.target.checked;DB.save();pushNote(n);notes()}}
+  else if(d.x){if(d.s){const id=+d.x;H.notes=H.notes.filter(x=>x.id!==id);DB.save();if(sb&&U)try{sb.from('notes').delete().eq('id',id).then(()=>{},()=>{})}catch(er){}notes()}else{e.target.dataset.s=1;e.target.textContent='متأكدة؟'}}};
 }
-function play(){ state.idx = step(state.idx, 1);
-  if (state.skip && state.foot[state.idx]){ say("باقي الكتاب حواشي. شيلي علامة تخطّي الحواشي إذا بدك تقرأيها."); return; }
-  state.playing = true; $("play").textContent="⏸ إيقاف"; wakeOn(); speak(); }
-function stop(){ state.playing = false; state.token++; speechSynthesis.cancel(); $("play").textContent="▶ اقرأ"; wakeOff(); }
-
-/* ===== إبقاء الشاشة شغّالة أثناء القراءة (Screen Wake Lock) ===== */
-let wakeLock = null, wakeWanted = true;
-try { wakeWanted = localStorage.getItem("abr_wake") !== "0"; } catch(e){}
-async function wakeOn(){
-  if (!wakeWanted || !navigator.wakeLock) return;
-  try {
-    if (wakeLock && !wakeLock.released) return;
-    wakeLock = await navigator.wakeLock.request("screen");
-  } catch(e){ say("ما قدرت أبقي الشاشة شغّالة: " + (e.message || e.name) + " (ممكن توفير البطارية شغّال).", true); }
+function raw(){
+ view='raw';document.title='البيانات الخام';let a='',b='';
+ try{a=localStorage.getItem('rr')||'';b=localStorage.getItem('rr_s')||''}catch(e){}
+ app.innerHTML=`<h2>البيانات الخام</h2><p class="mut">كل شي محفوظ على هالجهاز بهالمتصفح. اضغطي جوّا المربع، حدّدي الكل وانسخي.</p>
+ <h3>الجلسات المفتوحة (فيها ملاحظاتك)</h3><textarea id="r1" rows="9" readonly dir="ltr"></textarea>
+ <h3>باقي البيانات</h3><textarea id="r2" rows="9" readonly dir="ltr"></textarea>
+ <button class="big" id="bk">رجوع</button>`;
+ $('r1').value=b||'ما في شي';$('r2').value=a||'ما في شي';$('bk').onclick=stats;
 }
-function wakeOff(){ try { if (wakeLock){ wakeLock.release(); wakeLock = null; } } catch(e){} }
-// المتصفح بيفك القفل لما الصفحة تروح للخلفية، فبنرجع نطلبه لما ترجع
-document.addEventListener("visibilitychange", () => { if (!document.hidden && state.playing) wakeOn(); });
-
-function go(k, resume){
-  k = Math.max(0, Math.min(state.chunks.length-1, k));
-  const was = resume;
-  if (state.playing){ state.token++; speechSynthesis.cancel(); if (!resume){ state.playing = false; $("play").textContent = "▶ اقرأ"; } }
-  state.idx = k; render(); saveSoon();
-  if (was) play(); else ensureCurrent();
+let gopen=false;
+const MN=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
+function stats(){
+ view='stats';document.title='لوحة الإنجاز';
+ const L=H.log,by={},now=new Date(),ym=ymOf(now),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),day=now.getDate(),left=dim-day+1;
+ L.forEach(x=>{const k=dk(x.t),o=by[k]=by[k]||{m:0,d:0};o.m+=x.mins;o.d+=x.dis});
+ const m=i=>(by[dk(ago(i))]||{m:0}).m,ds=i=>(by[dk(ago(i))]||{d:0}).d,pv=i=>H.pd[dk(ago(i))]||0;
+ const sr=(f,a,b)=>{let t=0;for(let i=a;i<b;i++)t+=f(i);return t};
+ const c=mPages(ym),g=goalFor(ym),pct=Math.min(100,Math.round(c/g*100)),exp=Math.round(g*day/dim),diff=c-exp,need=Math.max(0,Math.ceil((g-c)/left));
+ const stt=c>=g?'done':diff>=0?'ahead':diff>=-g*.05?'close':'behind';
+ const msg={done:'🏆 حققتي تحدي الشهر! كل صفحة زيادة هلأ بونص.',ahead:'أنتِ سابقة الوتيرة بـ'+diff+' صفحة. كمّلي هيك!',close:'قريبة كتير من الوتيرة. '+need+' صفحة باليوم وبتلحقي.',behind:'متأخرة '+(-diff)+' صفحة عن الوتيرة، بس '+need+' صفحة باليوم بتردّك. مش مستحيل!'}[stt];
+ const nextYm=ymOf(new Date(now.getFullYear(),now.getMonth()+1,1)),prevYm=ymOf(new Date(now.getFullYear(),now.getMonth()-1,1));
+ const mM=key=>Object.keys(by).reduce((a,k)=>k.startsWith(key+'-')?a+by[k].m:a,0);
+ const upTo=(key,f)=>{let t=0;for(let i=1;i<=day;i++)t+=f(key+'-'+pad(i));return t};
+ const pa=upTo(ym,k=>H.pd[k]||0),pb=upTo(prevYm,k=>H.pd[k]||0),ma=upTo(ym,k=>(by[k]||{m:0}).m),mb=upTo(prevYm,k=>(by[k]||{m:0}).m);
+ const chg=(a,b)=>b?(a>=b?'+':'-')+Math.round(Math.abs(a-b)/b*100)+'%':'';
+ const cmp=(pa||pb)?`<p>بنفس اليوم من الشهر: <b>${pa}</b> صفحة هالشهر مقابل <b>${pb}</b> الشهر اللي قبل ${chg(pa,pb)}، و<b>${ma}</b> دقيقة مقابل <b>${mb}</b> ${chg(ma,mb)}.</p>`:'<p class="mut">لما يكتمل شهر كامل بتظهر المقارنة هون.</p>';
+ const rows=[];for(let k=mIdx(GOAL.start);k<=mIdx(ym);k++){const key=Math.floor(k/12)+'-'+pad(k%12+1);rows.push({key,p:mPages(key),g:goalFor(key),mi:mM(key)})}
+ const mx=Math.max(1,...rows.map(r=>Math.max(r.p,r.g)));
+ const bks=H.books.filter(b=>b.kind!=='explore'),ex=H.books.filter(b=>b.ex&&b.ex.verdict),bm=(k,y)=>bks.filter(b=>(b[k]||'').startsWith(y+'-')).length;
+ const mon=rows.slice(-6).map(r=>`<div class="mr"><span>${MN[+r.key.split('-')[1]-1]}</span><div class="b2"><i style="width:${r.p/mx*100}%"></i><u style="inset-inline-start:${r.g/mx*100}%"></u></div><b>${r.p}/${r.g}</b>${(()=>{const a=bm('start',r.key),f=bm('end',r.key);return a||f?`<small class="mut" style="grid-column:1/-1">كتب: بدأتي ${a} | خلصتي ${f}</small>`:''})()}</div>`).join('');
+ const tl=(lab,a,b,low)=>{if(!a&&!b)return'';const eq=a===b,up=a>b,good=up!==!!low;return `<li class="${eq?'':good?'g':'b'}"><span>${eq?'●':up?'▲':'▼'} ${lab}</span><b>${b?Math.round(Math.abs(a-b)/b*100)+'%':'جديد'}</b></li>`};
+ const m1=sr(m,0,7),m2=sr(m,7,14),r1=m1?sr(ds,0,7)/(m1/60):0,r2=m2?sr(ds,7,14)/(m2/60):0;
+ const ind=tl('دقايق القراءة، هالأسبوع مقابل اللي قبله',m1,m2)+tl('الصفحات، هالأسبوع مقابل اللي قبله',sr(pv,0,7),sr(pv,7,14))+tl('الشرود بالساعة (أقل أحسن)',+r1.toFixed(1),+r2.toFixed(1),true);
+ const mins=L.reduce((a,x)=>a+x.mins,0),hrs=mins/60,dis=L.reduce((a,x)=>a+x.dis,0),tp=Object.values(H.pd).reduce((a,b)=>a+b,0);
+ let streak=0;for(let i=0;i<400;i++){if(m(i)>0||pv(i)>0)streak++;else if(i>0)break}
+ const am=Object.keys(by).filter(k=>by[k].m>0).length,best=Math.max(0,...Object.values(by).map(v=>v.m));
+ const bd=[['📖','أول 100 صفحة',tp>=100],['📚','500 صفحة',tp>=500],['⛰️','1000 صفحة',tp>=1000],['🏆','حققتي تحدي شهر',rows.some(r=>r.p>=r.g)],['🔥','7 أيام متتالية',streak>=7],['⏳','جلسة كاملة',L.some(x=>x.stages>=6)],['📕','خلصتي كتاب',bks.some(b=>b.status==='done')],['🔎','أول استكشاف',ex.length>0]].map(x=>`<span class="${x[2]?'on':''}">${x[0]} ${x[1]}</span>`).join('');
+ const nb=[[bm('start',ym),'بدأتي هالشهر'],[bm('end',ym),'خلصتي هالشهر'],[bks.filter(b=>b.status==='reading').length,'عم تقراها هلأ'],[bks.filter(b=>b.start).length,'بدأتي بالمجموع'],[bks.filter(b=>b.status==='done').length,'خلصتي بالمجموع'],[bks.filter(b=>b.status==='want').length,'بدي أقراها'],[H.books.filter(b=>b.kind==='explore'&&b.status!=='done').length,'قيد الاستكشاف'],[ex.length,'استكشفتي بالمجموع'],[ex.filter(b=>b.ex.verdict==='cont').length,'كمّلتي بعد الاستكشاف'],[ex.filter(b=>b.ex.verdict==='stop').length,'اكتفيتي بالاستكشاف']].map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('');
+ const days=[];for(let i=13;i>=0;i--)days.push({i,n:ago(i).getDate()});
+ const chart=(t,f)=>{const mm=Math.max(1,...days.map(d=>f(d.i)));return `<h3>${t}</h3><div class="ch">${days.map(d=>`<div><i style="height:${f(d.i)/mm*100}%"></i><small>${d.n}</small></div>`).join('')}</div>`};
+ const cells=Array.from({length:g},(_,i)=>`<i data-i="${i}" class="${i<c?'on':''}"></i>`).join('');
+ app.innerHTML=`<h2>لوحة الإنجاز</h2><div id="os"></div>
+ <div class="card"><div class="cr"><span>تحدي ${MN[now.getMonth()]}</span><b>${c} / ${g}</b></div>
+ <div class="bar t"><i style="width:${pct}%"></i></div>
+ <p class="mut">${pct}% | باقي ${left} يوم | المتوقع لليوم: ${exp} صفحة</p><p><b>${msg}</b></p>
+ <div class="row"><button id="p1">✓ قريت صفحة</button><button class="ghost" id="p10">+10</button><button class="ghost" id="pm">−1</button></div>
+ <p class="mut">تحدي الشهر الجاي: ${goalFor(nextYm)} صفحة</p>
+ <details id="dt" ${gopen?'open':''}><summary>شبكة الصفحات، اضغطي المربع التالي لتعلّميه</summary><div class="gr" id="gr">${cells}</div></details></div>
+ <h3>شهر مقابل شهر</h3>${cmp}${mon}<p class="mut">الخط الغامق هو هدف الشهر.</p>
+ <h3>مؤشرات</h3>${ind?`<ul>${ind}</ul>`:'<p class="mut">بتظهر بعد ما تقرأي كم يوم.</p>'}
+ <h3>إنجازاتك</h3><div class="bd">${bd}</div>
+ <h3>الكتب</h3><div class="st" style="margin-top:8px">${nb}</div>
+ <div class="st"><div><b>${L.length}</b>جلسة</div><div><b>${hrs.toFixed(1)}</b>ساعة قراءة</div><div><b>${tp}</b>صفحة بالمجموع</div><div><b>${streak}</b>يوم متتالي</div>
+ <div><b>${am?Math.round(mins/am):0}</b>دقيقة بمتوسط اليوم</div><div><b>${hrs?(tp/hrs).toFixed(1):0}</b>صفحة بالساعة</div>
+ <div><b>${hrs?(dis/hrs).toFixed(1):0}</b>شرود بالساعة</div><div><b>${best}</b>أطول يوم بالدقايق</div></div>
+ ${chart('دقايق القراءة، آخر 14 يوم',m)}${chart('الصفحات، آخر 14 يوم',pv)}
+ ${qlStats()}
+ <h3>بياناتك</h3><div class="row"><button class="ghost" id="ec">تصدير CSV</button><button class="ghost" id="ej">نسخة احتياطية</button></div>
+ <div class="row"><button class="ghost" id="im">استيراد نسخة</button><button class="ghost" id="rw">عرض البيانات الخام</button></div><input type="file" id="fi" accept=".json" hidden>
+ <p class="msg" id="ms"></p><button class="big" id="bk">رجوع</button>`;
+ $('p1').onclick=()=>{addPages(1);stats()};$('p10').onclick=()=>{addPages(10);stats()};$('pm').onclick=()=>{addPages(-1);stats()};
+ $('dt').ontoggle=()=>{gopen=$('dt').open};
+ $('gr').onclick=e=>{const i=e.target.dataset.i;if(i===undefined)return;const n=+i;if(n===c)addPages(1);else if(n===c-1)addPages(-1);else return;stats()};
+ $('bk').onclick=setup;osUI();
+ $('ec').onclick=()=>dl('reading.csv','\uFEFFdate,book,minutes,pages,distractions,curiosities,stages\n'+L.map(x=>[dk(x.t),'"'+String(x.book).replace(/"/g,'""')+'"',x.mins,x.pages,x.dis,x.pk,x.stages].join(',')).join('\n'),'text/csv');
+ $('ej').onclick=()=>dl('reading-backup.json',JSON.stringify(H),'application/json');
+ $('im').onclick=()=>$('fi').click();$('rw').onclick=raw;
+ $('fi').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.log))throw 0;d.log.forEach(x=>{if(!H.log.some(y=>y.id===x.id))H.log.push(x)});(d.rl||[]).forEach(x=>{if(!H.rl.some(y=>y.id===x.id))H.rl.push(x)});(d.notes||[]).forEach(x=>{if(!H.notes.some(y=>y.id===x.id))H.notes.push(x)});(d.books||[]).forEach(x=>{if(!H.books.some(y=>y.id===x.id))H.books.push(x)});Object.keys(d.pd||{}).forEach(k=>{if((H.pd[k]||0)<d.pd[k])H.pd[k]=d.pd[k]});DB.save();stats()}catch(err){$('ms').textContent='الملف مش صالح.'}};r.readAsText(f)};
 }
-
-/* ===== الحفظ ===== */
-let timer;
-function saveSoon(now){
-  if (!state.id) return;
-  const pos = toPos(state.idx), marks = state.marks.map(toPos);
-  localStorage.setItem(LS+state.id, JSON.stringify({idx:state.idx, page:pos[0], off:pos[1], pagesN:state.pagesN, prog:(state.kind==="article"?state.idx:pos[0]), total:(state.kind==="article"?state.chunks.length:state.pagesN), marks, title:state.title, archived:(()=>{ try{ return !!JSON.parse(localStorage.getItem(LS+state.id)).archived; }catch(e){ return false; } })(), t:Date.now()}));
-  if (!sb) return;
-  clearTimeout(timer);
-  timer = setTimeout(async () => {
-    const { error } = await sb.from("book_progress").upsert({ book_id:state.id, title:state.title, chunk_index:(state.kind==="article"?state.idx:pos[0]), page:pos[0], page_off:pos[1], total_chunks:(state.kind==="article"?state.chunks.length:state.pagesN), bookmarks:marks, updated_at:new Date().toISOString() });
-    if (error) console.warn("Supabase:", error.message);
-  }, now?0:1500);
+/* حفظ الجلسة الجارية: لو طلعتي من الصفحة أو سكّر المتصفح، بترجعي تكملي من وين وقفتي */
+let lp=0;
+function persist(){try{localStorage.setItem('rr_s',OS.length?JSON.stringify({os:OS,cur:S?S.id:null,v:view}):'')}catch(e){}}
+function restore(){try{const j=localStorage.getItem('rr_s');if(!j)return false;let x=JSON.parse(j);if(x&&x.ph)x={os:[x],cur:x.id,v:'session'};if(!x||!Array.isArray(x.os))return false;OS=x.os.filter(o=>o&&o.id&&o.ph&&o.ph!=='done');if(!OS.length)return false;S=OS.find(o=>o.id===x.cur)||null;if(S&&x.v==='session'){render();tick();return true}setup();tick();return true}catch(e){return false}}
+const boot=()=>{const r=restore();syncPocket();if(!r)setup()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){sched();alSync();persist()}else{tick();try{if(OS.some(x=>!x.paused&&(x.ph==='read'||x.ph==='break')))navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}});
+addEventListener('pagehide',persist);
+function login(){
+ view='login';document.title='رحلة القراءة';
+ app.innerHTML=`<h1>رحلة القراءة</h1><p class="mut">سجّلي دخول عشان بياناتك تنحفظ على الكلاود وتشوفيها من أي جهاز.</p>
+ <label for="em">الإيميل</label><input id="em" type="email" autocomplete="email" dir="ltr">
+ <label for="pw">كلمة السر</label><input id="pw" type="password" autocomplete="current-password" dir="ltr">
+ <div class="row"><button id="li">دخول</button><button class="ghost" id="su">حساب جديد</button></div>
+ <button class="ghost big" id="fp" style="margin-top:8px">نسيت كلمة السر؟</button>
+ <p class="msg" id="ms"></p><button class="ghost big" id="gs">كمّلي بدون حساب</button>`;
+ const say=t=>$('ms').textContent=t;
+ const cred=()=>{const e=$('em').value.trim(),p=$('pw').value;if(!e||p.length<6){say('اكتبي إيميل وكلمة سر من 6 أحرف على الأقل.');return null}return{email:e,password:p}};
+ const done=async u=>{U=u;say('لحظة، عم نجيب بياناتك...');await pull();setup()};
+ $('li').onclick=async()=>{const c=cred();if(!c)return;say('لحظة...');
+  try{const{data,error}=await sb.auth.signInWithPassword(c);
+   if(error)return say(/confirm/i.test(error.message)?'لازم تأكدي الإيميل أول، شوفي بريدك.':/invalid/i.test(error.message)?'الإيميل أو كلمة السر غلط.':'صار خطأ: '+error.message);
+   done(data.user)}catch(e){say('ما في اتصال بالإنترنت.')}};
+ $('su').onclick=async()=>{const c=cred();if(!c)return;say('لحظة...');
+  try{const{data,error}=await sb.auth.signUp(c);
+   if(error)return say('صار خطأ: '+error.message);
+   if(data.session)done(data.user);else say('بعتنالك رسالة تأكيد على الإيميل. أكّديها وبعدين دوسي دخول.')}catch(e){say('ما في اتصال بالإنترنت.')}};
+ $('gs').onclick=()=>{try{localStorage.setItem('rr_guest','1')}catch(e){}setup()};
+ $('fp').onclick=async()=>{const e=$('em').value.trim();if(!e)return say('اكتبي إيميلك فوق وبعدين دوسي نسيت كلمة السر.');say('لحظة...');
+  try{const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});
+   if(error)return say(/rate|seconds|limit/i.test(error.message)?'استني شوي وجرّبي كمان مرة، في حد لعدد الرسائل.':'صار خطأ: '+error.message);
+   say('بعتنالك رابط على الإيميل. دوسي عليه وبترجعي هون تحطي كلمة سر جديدة. شوفي السبام كمان.')}catch(x){say('ما في اتصال بالإنترنت.')}};
+ if(RECERR)say('الرابط انتهت صلاحيته أو مستخدم قبل. اكتبي إيميلك ودوسي نسيت كلمة السر لرابط جديد.');
 }
-async function loadProgress(id){
-  let p = null;
-  try { p = JSON.parse(localStorage.getItem(LS+id)); } catch(e){}
-  if (sb){
-    const { data } = await sb.from("book_progress").select("*").eq("book_id", id).maybeSingle();
-    if (data) p = { idx:data.chunk_index, page:data.page ?? undefined, off:data.page_off ?? 0, marks:data.bookmarks||[] };
-  }
-  return p;
-}
-let showArch = false;
-async function loadRecent(){
-  const R = $("recent"); R.innerHTML = "";
-  let items = [];
-  if (sb){
-    const { data } = await sb.from("book_progress").select("book_id,title,chunk_index,total_chunks,archived").order("updated_at",{ascending:false}).limit(60);
-    items = (data||[]).map(d => ({ id:d.book_id, title:d.title, archived:!!d.archived, pct: d.total_chunks ? Math.round(((d.chunk_index||0)+1)/d.total_chunks*100) : null }));
-  } else {
-    for (let i=0;i<localStorage.length;i++){ const k = localStorage.key(i);
-      if (k.startsWith(LS)){ try{ const p = JSON.parse(localStorage.getItem(k));
-        items.push({ id:k.slice(LS.length), title:p.title, t:p.t, archived:!!p.archived, pct: p.total ? Math.round(((p.prog||0)+1)/p.total*100) : null }); }catch(e){} } }
-    items.sort((a,b)=>(b.t||0)-(a.t||0));
-  }
-  items = items.filter(x => kindOf(x.id) === mode);   // التبويب الحالي بس
-  const arch = items.filter(x => x.archived), live = items.filter(x => !x.archived);
-  const show = (list, isArch) => list.forEach(it => {
-    const row = document.createElement("div"); row.className = "item";
-    const open = document.createElement("button"); open.className = "open"; open.append(KIND_ICON[kindOf(it.id)] + (it.title || it.id));
-    if (it.pct != null){ const s = document.createElement("small"); s.textContent = "وصلت " + it.pct + "%"; open.appendChild(s); }
-    open.onclick = () => {
-      const k = kindOf(it.id);
-      setMode(k); $("url").value = k === "book" ? it.id : it.id.slice(4);
-      openBook();
-    };
-    const ar = document.createElement("button"); ar.textContent = isArch ? "↩ استرجاع" : "🗂 أرشفة"; ar.onclick = () => archiveBook(it.id, !isArch);
-    const del = document.createElement("button"); del.textContent = "🗑 حذف"; del.onclick = () => deleteBook(it.id, it.title || it.id);
-    row.append(open, ar, del); R.appendChild(row);
-  });
-  if (!items.length){ const e = document.createElement("div"); e.className = "msg"; e.textContent = mode === "article" ? "ما في مقالات لسا." : mode === "pdf" ? "ما في ملفات PDF لسا." : "ما في كتب لسا."; R.appendChild(e); }
-  show(live.slice(0,10), false);
-  if (arch.length){
-    const t = document.createElement("button"); t.className = "toggleArch";
-    t.textContent = (showArch ? "إخفاء" : "عرض") + " المؤرشفة (" + arch.length + ")";
-    t.onclick = () => { showArch = !showArch; loadRecent(); };
-    R.appendChild(t);
-    if (showArch) show(arch, true);
-  }
-}
-async function archiveBook(id, flag){
-  if (sb){
-    const { error } = await sb.from("book_progress").update({ archived: flag }).eq("book_id", id);
-    if (error){ say("تعذّرت الأرشفة: " + error.message + " (شغّلي setup.sql المحدّث بـ Supabase)", true); return; }
-  } else {
-    try { const p = JSON.parse(localStorage.getItem(LS+id)); p.archived = flag; localStorage.setItem(LS+id, JSON.stringify(p)); } catch(e){}
-  }
-  loadRecent();
-}
-async function deleteBook(id, title){
-  if (!confirm("بدك تمسحي «" + title + "» نهائياً؟ بينمسح مكانك وعلاماتك وكل الصفحات اللي انقرأت من الصور. ما في رجعة.")) return;
-  if (state.id === id){
-    clearTimeout(timer); stop(); state.id = null;
-    ["bookBox","readerBox","dock","tocBox"].forEach(x => $(x).classList.add("hide"));
-  }
-  try { localStorage.removeItem(LS+id); } catch(e){}
-  if (sb){
-    if (id.startsWith("web:")) await sb.from("articles").delete().eq("book_id", id);   // لو الجدول مش موجود بنتجاهل الخطأ
-    const a = await sb.from("book_pages").delete().eq("book_id", id);
-    const b = await sb.from("book_progress").delete().eq("book_id", id);
-    const err = a.error || b.error;
-    if (err){ say("تعذّر المسح: " + err.message, true); loadRecent(); return; }
-  }
-  say("انمسح «" + title + "» من الداتابيز."); loadRecent();
-}
-
-
-/* ===== وضع المقال: نفس القارئ بس النص من رابط ويب ===== */
-let mode = "book";
-const kindOf = id => id.startsWith("web:") ? "article" : id.startsWith("pdf:") ? "pdf" : "book";
-const KIND_ICON = { book:"📖 ", article:"📰 ", pdf:"📄 " };
-let pdfDoc = null;
-function uiForKind(k){
-  $("pdfModeBox").classList.toggle("hide", k !== "pdf");
-  $("imgNow").classList.toggle("hide", k === "article");
-  $("imgNow").textContent = k === "pdf" ? "🔄 أعيدي قراءة هالصفحة" : "🖼 هالصفحة من الصورة";
-}
-function setMode(m){
-  mode = m;
-  $("tabBook").classList.toggle("on", m === "book"); $("tabArt").classList.toggle("on", m === "article"); $("tabPdf").classList.toggle("on", m === "pdf");
-  $("url").placeholder = m === "book" ? "الصق رابط الكتاب من archive.org" : m === "article" ? "الصق رابط المقال" : "الصق رابط ملف PDF";
-  $("load").textContent = m === "book" ? "افتح الكتاب" : m === "article" ? "افتح المقال" : "افتح الملف";
-  say(m === "book" ? "يشتغل على الكتب المفتوحة فقط، مش المُعارة."
-    : m === "article" ? "بيشتغل على صفحات الويب العادية. المواقع اللي بتطلب تسجيل دخول أو بتحمّل المحتوى بالجافاسكربت ممكن ما تنقرأ."
-    : "بيشتغل مع روابط PDF المباشرة (لحد حوالي 30 ميغا). جرّبي «النص المدمج» أول شي، وإذا الملف ممسوح ضوئياً أو العربي طالع مقلوب اختاري «الصورة (Gemini)».");
-  loadRecent();
-}
-function openBook(){ return mode === "article" ? openArticle() : mode === "pdf" ? openPdf() : openArchiveBook(); }
-function detectLang(chunks){
-  const t = chunks.slice(0, 40).join(" ").slice(0, 3000);
-  const ar = (t.match(/[\u0600-\u06FF]/g) || []).length, la = (t.match(/[A-Za-z]/g) || []).length;
-  return la > ar ? "en" : "ar";
-}
-function buildArticle(blocks){
-  const s = makeSink();
-  const web = t => t.replace(/[«»"“”„]/g," ").replace(/\[\s*[\d٠-٩]+\s*\]/g," ").replace(/\s{2,}/g," ").trim();
-  for (const b of blocks){
-    const x = web(b.x || ""); if (x.length < 2) continue;
-    if (b.t === "h"){ s.out.push(x); s.foot.push(false); s.page.push(0); s.toc.push({ i: s.out.length-1, t: x }); }
-    else emitTo(s, x, false);
-  }
-  return s;
-}
-async function callArticle(url){
-  const key = appKey(); if (!key) throw new Error("لازم مفتاح التطبيق.");
-  let r;
-  try {
-    r = await fetch(SUPABASE_URL + "/functions/v1/extract-article", {
-      method:"POST", headers:{ "Content-Type":"application/json", "x-app-key":key, "apikey":SUPABASE_KEY }, body: JSON.stringify({ url })
-    });
-  } catch(e){ throw new Error("ما قدرت أوصل للـ Edge Function اسمها extract-article. تأكدي إنها منشورة وإن Verify JWT مطفي."); }
-  let d = {}; try { d = await r.json(); } catch(e){}
-  if (r.status === 404) throw new Error("الـ function اسمها extract-article مش موجودة بمشروعك (404).");
-  if (r.status === 401){
-    if (d.error){ localStorage.removeItem("abr_appkey"); throw new Error("مفتاح التطبيق غلط. اضغطي من جديد واكتبيه."); }
-    throw new Error("Supabase رفض الطلب (401): طفّي Verify JWT للـ function. " + (d.message || ""));
-  }
-  if (!r.ok || !d.blocks) throw new Error(d.error || d.message || ("فشل جلب المقال (" + r.status + ")"));
-  return d;
-}
-async function openArticle(){
-  let u = $("url").value.trim();
-  if (!u){ say("الصقي رابط المقال.", true); return; }
-  if (!/^https?:\/\//i.test(u)) u = "https://" + u;
-  try { new URL(u); } catch(e){ say("الرابط مش مفهوم.", true); return; }
-  const id = "web:" + u;
-  stop(); $("load").disabled = true; say("عم أجيب المقال...");
-  try{
-    let rec = null;
-    if (sb){ const { data } = await sb.from("articles").select("title,blocks").eq("book_id", id).maybeSingle(); if (data) rec = data; }
-    if (!rec){
-      rec = await callArticle(u);
-      if (sb) sb.from("articles").upsert({ book_id:id, title:rec.title, blocks:rec.blocks, updated_at:new Date().toISOString() })
-        .then(({ error }) => { if (error) console.warn("Supabase articles:", error.message); });
-    }
-    const s = buildArticle(rec.blocks);
-    if (s.out.length < 2) throw new Error("النص المستخرج قصير جداً.");
-    const title = rec.title || u;
-    Object.assign(state, { id, kind:"article", title, chunks:s.out, foot:s.foot, toc:s.toc, page:s.page, pagesN:0, lang:detectLang(s.out), idx:0, marks:[],
-      openPages:new Set(), imgDone:new Set(), busy:new Map(), cache:new Map(), queue:Promise.resolve() });
-    state.heads = new Set(state.toc.map(x => x.i));
-    const p = await loadProgress(id);
-    if (p){
-      state.idx = p.page !== undefined ? fromPos([p.page, p.off||0]) : Math.min(p.idx||0, state.chunks.length-1);
-      state.marks = (p.marks||[]).map(m => Array.isArray(m) ? fromPos(m) : m).filter(k => k >= 0 && k < state.chunks.length);
-    }
-    uiForKind("article");
-    $("bookTitle").textContent = title;
-    ["bookBox","readerBox","dock"].forEach(x => $(x).classList.remove("hide"));
-    say("المقال: " + state.chunks.length + " مقطع." + (state.lang === "en" ? " (نصه إنجليزي، فبينقرأ بصوت إنجليزي من جهازك.)" : "") + (p ? " كملت من وين وقفت." : ""));
-    $("tocQ").value = ""; renderToc();
-    $("tocBox").classList.toggle("hide", !!p || !state.toc.length);
-    render(); saveSoon(true); loadRecent();
-  }catch(e){
-    say(e.message, true);
-  }finally{ $("load").disabled = false; }
-}
-
-/* ===== وضع الـ PDF من رابط ===== */
-const PDFJS_VER = "3.11.174";
-function loadPdfJs(){
-  if (window.pdfjsLib) return Promise.resolve();
-  return new Promise((res, rej) => {
-    const s = document.createElement("script");
-    s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/" + PDFJS_VER + "/pdf.min.js";
-    s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/" + PDFJS_VER + "/pdf.worker.min.js"; res(); };
-    s.onerror = () => rej(new Error("ما قدرت أحمّل مكتبة قراءة الـ PDF (تأكدي من الإنترنت)."));
-    document.head.appendChild(s);
-  });
-}
-const looksPdf = buf => new TextDecoder("latin1").decode(new Uint8Array(buf).subarray(0, 1024)).includes("%PDF");
-async function fetchPdfBytes(u){
-  try {                                                   // أول شي مباشرة (بيشتغل لو الموقع بيسمح)
-    const r = await fetch(u);
-    if (r.ok){ const b = await r.arrayBuffer(); if (looksPdf(b)) return b; throw Object.assign(new Error("الرابط مش ملف PDF."), { final:true }); }
-  } catch(e){ if (e.final) throw e; }
-  const key = appKey(); if (!key) throw new Error("لازم مفتاح التطبيق.");
-  say("الموقع بيمنع القراءة المباشرة، عم أجيب الملف عن طريق الـ function...");
-  let r;
-  try {
-    r = await fetch(SUPABASE_URL + "/functions/v1/fetch-pdf", { method:"POST", headers:{ "Content-Type":"application/json", "x-app-key":key, "apikey":SUPABASE_KEY }, body: JSON.stringify({ url:u }) });
-  } catch(e){ throw new Error("ما قدرت أجيب الملف مباشرة (الموقع بيمنع)، وما قدرت أوصل للـ function اسمها fetch-pdf. أنشريها وطفّي Verify JWT."); }
-  if (r.status === 404) throw new Error("الـ function اسمها fetch-pdf مش موجودة بمشروعك (404).");
-  if (!r.ok){
-    let d = {}; try { d = await r.json(); } catch(e){}
-    if (r.status === 401){
-      if (d.error){ localStorage.removeItem("abr_appkey"); throw new Error("مفتاح التطبيق غلط. اضغطي من جديد واكتبيه."); }
-      throw new Error("Supabase رفض الطلب (401): طفّي Verify JWT للـ function. " + (d.message || ""));
-    }
-    throw new Error(d.error || d.message || ("فشل جلب الملف (" + r.status + ")"));
-  }
-  const b = await r.arrayBuffer();
-  if (!looksPdf(b)) throw new Error("الرابط مش ملف PDF.");
-  return b;
-}
-// نص الصفحة من طبقة النص بالملف (بترتيب القراءة، مع مسافات حسب الفراغات بين الكلمات)
-async function pdfPageText(pg){
-  const page = await pdfDoc.getPage(pg + 1);
-  const tc = await page.getTextContent();
-  let out = "", prev = null, arPres = 0, arAll = 0;
-  for (const it of tc.items){
-    if (!it.str) continue;
-    arPres += (it.str.match(/[\uFB50-\uFDFF\uFE70-\uFEFF]/g) || []).length;
-    arAll += (it.str.match(/[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/g) || []).length;
-    if (prev){
-      const fs = Math.abs(prev.transform[0]) || prev.height || 10;
-      if (Math.abs(it.transform[5] - prev.transform[5]) >= fs * 0.6) out += "\n";
-      else {
-        const gap = Math.max(prev.transform[4] - (it.transform[4] + it.width), it.transform[4] - (prev.transform[4] + prev.width));
-        if (gap > fs * 0.15) out += " ";
-      }
-    }
-    out += it.str; prev = it;
-  }
-  const text = out.normalize("NFKC").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").trim();
-  return { text, presentationForms: arAll > 20 && arPres / arAll > 0.3 };
-}
-// صورة الصفحة (JPEG) من الـ PDF، وبعدين بنبعتها لـ Gemini
-async function pdfPageImage(pg){
-  const page = await pdfDoc.getPage(pg + 1);
-  const v0 = page.getViewport({ scale: 1 });
-  const vp = page.getViewport({ scale: Math.min(3, 1200 / v0.width) });
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
-  await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
-  return canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
-}
-async function pdfExtract(pg){
-  const viaImage = async () => callExtract(null, pg, { image: await pdfPageImage(pg), mime: "image/jpeg" });
-  if (state.pdfMode === "image") return viaImage();
-  const { text, presentationForms } = await pdfPageText(pg);
-  const letters = (text.match(/[\u0621-\u064AA-Za-z]/g) || []).length;
-  if (letters < 25){ say("الصفحة " + (pg+1) + " ما فيها نص مدمج (غالباً ممسوحة ضوئياً)، عم أقرأها من الصورة..."); return viaImage(); }
-  if (presentationForms){ say("نص الصفحة " + (pg+1) + " بيظهر مشوّه (أشكال حروف قديمة)، عم أقرأها من الصورة..."); return viaImage(); }
-  return text;
-}
-async function openPdf(){
-  let u = $("url").value.trim();
-  if (!u){ say("الصقي رابط ملف الـ PDF.", true); return; }
-  if (!/^https?:\/\//i.test(u)) u = "https://" + u;
-  try { new URL(u); } catch(e){ say("الرابط مش مفهوم.", true); return; }
-  const id = "pdf:" + u;
-  stop(); $("load").disabled = true; say("عم أحمّل الملف...");
-  try{
-    await loadPdfJs();
-    const buf = await fetchPdfBytes(u);
-    say("عم أفتح الملف...");
-    const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
-    pdfDoc = doc;
-    const N = doc.numPages;
-    let title = "";
-    try { const m = await doc.getMetadata(); title = (m && m.info && m.info.Title || "").trim(); } catch(e){}
-    if (!title || title.length > 150){ try { title = decodeURIComponent(new URL(u).pathname.split("/").pop() || "").replace(/\.pdf$/i, ""); } catch(e){ title = ""; } }
-    title = title || u;
-    const chunks = Array.from({ length: N }, (_, k) => "⏳ صفحة " + (k+1) + " (لسا ما انقرأت)");
-    state.pdfMode = "text"; $("pdfMode").value = "text";
-    Object.assign(state, { id, kind:"pdf", title, chunks, foot:chunks.map(() => false), toc:[], page:chunks.map((_, k) => k), pagesN:N, lang:"ar", idx:0, marks:[],
-      openPages:new Set(), imgDone:new Set(), busy:new Map(), cache:new Map(), queue:Promise.resolve(), useImg:true });
-    state.heads = new Set();
-    const p = await loadProgress(id);
-    if (sb){
-      const { data } = await sb.from("book_pages").select("leaf,text").eq("book_id", id).order("leaf");
-      (data||[]).forEach(r => { state.cache.set(r.leaf, r.text); applyPage(r.leaf, r.text); });
-    }
-    if (p){
-      state.idx = p.page !== undefined ? fromPos([p.page, p.off||0]) : Math.min(p.idx||0, state.chunks.length-1);
-      state.marks = (p.marks||[]).map(m => Array.isArray(m) ? fromPos(m) : m).filter(k => k >= 0 && k < state.chunks.length);
-    }
-    $("imgNow").disabled = false; uiForKind("pdf");
-    $("bookTitle").textContent = title;
-    ["bookBox","readerBox","dock"].forEach(x => $(x).classList.remove("hide"));
-    say("الملف فيه " + N + " صفحة. كل صفحة بتنقرأ لما توصلي لها." + (p ? " كملت من وين وقفت." : ""));
-    $("tocQ").value = ""; renderToc();
-    $("tocBox").classList.toggle("hide", !!p);
-    render(); saveSoon(true); loadRecent(); ensureCurrent();
-  }catch(e){
-    say(e.message, true);
-  }finally{ $("load").disabled = false; }
-}
-
-/* ===== فتح كتاب ===== */
-async function openArchiveBook(){
-  const id = parseId($("url").value);
-  if (!id){ say("الرابط مش مفهوم. الصق رابط صفحة الكتاب من archive.org.", true); return; }
-  stop(); $("load").disabled = true; say("عم أجيب الكتاب...");
-  try{
-    const { title, imagecount } = await fetchBook(id);
-    // بدون نص أرشيف أبداً: الكتاب صفحة صفحة، وكل صفحة بتنقرأ من صورتها
-    const imgOnly = true;
-    const chunks = Array.from({ length: imagecount }, (_, k) => "⏳ صفحة " + (k+1) + " (لسا ما انقرأت من الصورة)");
-    chunks.foot = chunks.map(() => false); chunks.toc = []; chunks.page = chunks.map((_, k) => k); chunks.pagesN = imagecount;
-    Object.assign(state, { id, title, chunks, foot:chunks.foot||[], toc:chunks.toc||[], page:chunks.page||[], pagesN:chunks.pagesN||0, imgOnly, kind:"book", lang:"ar", idx:0, marks:[],
-      openPages:new Set(), imgDone:new Set(), busy:new Map(), cache:new Map(), queue:Promise.resolve() });
-    state.heads = new Set(state.toc.map(x => x.i));
-    const p = await loadProgress(id);
-    // الصفحات اللي استخلصناها قبل من الصور (محفوظة بـ Supabase) بتنطبق قبل ما نحدد المكان
-    if (sb && imgReady()){
-      const { data } = await sb.from("book_pages").select("leaf,text").eq("book_id", id).order("leaf");
-      (data||[]).forEach(r => { state.cache.set(r.leaf, r.text); applyPage(r.leaf, r.text); });
-    }
-    if (p){
-      state.idx = p.page !== undefined ? fromPos([p.page, p.off||0]) : Math.min(p.idx||0, state.chunks.length-1);
-      state.marks = (p.marks||[]).map(m => Array.isArray(m) ? fromPos(m) : m).filter(k => k >= 0 && k < state.chunks.length);
-    }
-    state.useImg = true; $("imgNow").disabled = false; uiForKind("book");
-    $("bookTitle").textContent = title;
-    ["bookBox","readerBox","dock"].forEach(x=>$(x).classList.remove("hide"));
-    say("الكتاب فيه " + imagecount + " صفحة، وكل صفحة بتنقرأ من صورتها (بدون نص أرشيف)." + (p ? " كملت من وين وقفت." : ""));
-    $("tocQ").value = ""; renderToc();
-    $("tocBox").classList.toggle("hide", !!p);      // كتاب جديد: الفهرس مفتوح. كتاب كنتِ بنصه: مسكّر والزر موجود
-    render(); saveSoon(true); loadRecent(); ensureCurrent();
-  }catch(e){
-    const cors = e instanceof TypeError;
-    say(cors ? "المتصفح منع الطلب من أرشيف (CORS). بنضيف Edge Function في Supabase لحل هالمشكلة." : e.message, true);
-  }finally{ $("load").disabled = false; }
-}
-
-$("tabBook").onclick = () => setMode("book");
-$("tabArt").onclick = () => setMode("article");
-$("tabPdf").onclick = () => setMode("pdf");
-$("url").addEventListener("input", () => {
-  const v = $("url").value.trim();
-  if (/^(https?:\/\/)?(www\.)?archive\.org\//i.test(v)){ if (mode !== "book") setMode("book"); }
-  else if (/^https?:\/\/[^?#]*\.pdf([?#]|$)/i.test(v)){ if (mode !== "pdf") setMode("pdf"); }
-  else if (/^https?:\/\//i.test(v) && mode !== "article") setMode("article");
-});
-$("load").onclick = openBook;
-$("url").onkeydown = e => { if (e.key==="Enter") openBook(); };
-$("play").onclick = () => state.playing ? stop() : play();
-$("prev").onclick = () => go(step(state.idx-1, -1), state.playing);
-$("next").onclick = () => go(step(state.idx+1, 1), state.playing);
-$("tocBtn").onclick = () => { const b = $("tocBox"); b.classList.toggle("hide"); if (!b.classList.contains("hide")) renderToc(); };
-$("tocQ").oninput = renderToc;
-$("imgNow").onclick = async () => {
-  if (!state.id || !imgReady()) return;
-  const pg = state.page[state.idx]; say("عم أقرأ الصفحة " + (pg+1) + " من الصورة...");
-  try { await extractPage(pg, state.kind === "pdf"); say("تمت قراءة الصفحة " + (pg+1) + "."); } catch(e){ say(e.message, true); }
-};
-$("srcBtn").onclick = () => {
-  if (!state.id) return;
-  const u = (state.kind === "article" || state.kind === "pdf") ? state.id.slice(4)
-          : "https://archive.org/details/" + encodeURIComponent(state.id) + (imgReady() ? "/page/n" + (state.page[state.idx] ?? 0) : "");
-  window.open(u, "_blank", "noopener");
-};
-$("wakePlay").checked = wakeWanted;
-if (!navigator.wakeLock){ $("wakePlay").disabled = true; const lab = $("wakePlay").parentElement; if (lab) lab.title = "متصفحك ما بيدعم هالخاصية"; }
-$("wakePlay").onchange = e => { wakeWanted = e.target.checked; try { localStorage.setItem("abr_wake", wakeWanted ? "1" : "0"); } catch(x){} if (!wakeWanted) wakeOff(); else if (state.playing) wakeOn(); };
-$("goBtn").onclick = () => goToNumber();
-$("goStart").onclick = () => goToNumber(1);
-$("goPage").addEventListener("keydown", e => { if (e.key === "Enter") goToNumber(); });
-$("tabPdf").title = "ملف PDF من رابط";
-$("pdfMode").onchange = e => { state.pdfMode = e.target.value; };
-$("skipFoot").checked = state.skip;
-$("skipFoot").onchange = e => { state.skip = e.target.checked; try { localStorage.setItem("abr_skip", state.skip ? "1" : "0"); } catch(x){} if (state.id) render(); };
-$("seek").onchange = e => go(+e.target.value, state.playing);
-$("fs").onchange = () => { $("reader").style.fontSize = $("fs").value+"rem"; };
-$("rate").onchange = () => { if (state.playing) speak(); };
-$("voice").onchange = () => { if (state.playing) speak(); };
-$("mark").onclick = () => { if (!state.marks.includes(state.idx)) state.marks.push(state.idx); saveSoon(true); render(); };
-window.addEventListener("beforeunload", () => saveSoon(true));
-loadRecent();
+function newpass(){view='login';document.title='رحلة القراءة';
+ app.innerHTML=`<h1>رحلة القراءة</h1><p class="mut">اكتبي كلمة السر الجديدة.</p>
+ <label for="np">كلمة السر الجديدة</label><input id="np" type="password" autocomplete="new-password" dir="ltr">
+ <label for="np2">أعيدي كتابتها</label><input id="np2" type="password" autocomplete="new-password" dir="ltr">
+ <button class="big" id="npb">حفظ كلمة السر</button><p class="msg" id="ms"></p>`;
+ const say=t=>$('ms').textContent=t;
+ $('npb').onclick=async()=>{const a=$('np').value,b=$('np2').value;if(a.length<6)return say('كلمة السر لازم 6 أحرف على الأقل.');if(a!==b)return say('الكلمتين مش متطابقتين.');say('لحظة...');
+  try{const{error}=await sb.auth.updateUser({password:a});if(error)return say('صار خطأ: '+error.message);
+   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+   say('تم تغيير كلمة السر.');await pull();boot()}catch(e){say('ما في اتصال بالإنترنت.')}}}
+setInterval(tick,500);
+try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+(async()=>{
+ if(!sb){boot();return}
+ try{const{data}=await sb.auth.getSession();U=data.session?data.session.user:null}catch(e){}
+ if(REC&&U){newpass();return}
+ let g=0;try{g=localStorage.getItem('rr_guest')}catch(e){}
+ if(U){await pull();boot()}else if(g)boot();else login();
+})();
 </script>
 </body>
 </html>

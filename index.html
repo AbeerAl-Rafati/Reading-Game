@@ -410,10 +410,13 @@ function lib(){
 }
 function editBook(id){
  view='lib';const b=H.books.find(x=>x.id===id);if(!b)return lib();
+ const rm0=b.rm||{},au0=rm0.audio||0,qk0=rm0.quick||0,pa0=Math.max(0,(b.read||0)-au0-qk0);
  app.innerHTML=`<h2>تعديل الكتاب</h2>
  <label for="e1">الاسم</label><input id="e1" value="${esc(b.title)}"><label for="e2">المؤلف</label><input id="e2" value="${esc(b.author||'')}">
  <label for="e3">عدد الصفحات</label><input id="e3" type="number" min="0" value="${b.total||''}">
- <label for="e4">صفحات قريتيها</label><input id="e4" type="number" min="0" value="${b.read||0}">
+ <label>صفحات قريتيها حسب الطريقة</label>
+<div style="display:flex;gap:8px"><div style="flex:1"><label for="e4" style="margin-top:0">📖 ورقي</label><input id="e4" type="number" min="0" value="${pa0}"></div><div style="flex:1"><label for="e4a" style="margin-top:0">🎧 سماعي</label><input id="e4a" type="number" min="0" value="${au0}"></div><div style="flex:1"><label for="e4q" style="margin-top:0">⚡ سريع</label><input id="e4q" type="number" min="0" value="${qk0}"></div></div>
+<p class="mut" id="e4t" style="margin:4px 0 0"></p>
  <label for="e5">التصنيف</label><input id="e5" value="${esc(b.subj||'')}">
  <label for="e6">الحالة</label><select id="e6"><option value="want">بدي أقراه</option><option value="reading">عم أقراه</option><option value="done">خلصته</option></select>
  <label for="e7">تقييمك</label><select id="e7"><option value="0">بدون</option><option value="1">★</option><option value="2">★★</option><option value="3">★★★</option><option value="4">★★★★</option><option value="5">★★★★★</option></select>
@@ -422,8 +425,9 @@ function editBook(id){
  <label for="e8">ملاحظات</label><textarea id="e8" rows="3">${esc(b.notes||'')}</textarea>
  <div class="row"><button id="es">حفظ</button><button class="ghost" id="ex">إلغاء</button></div><button class="ghost big" id="edl">حذف الكتاب</button>`;
  $('e6').value=b.status;$('e11').value=b.kind==='explore'?'explore':'full';$('e7').value=b.rating||0;
+ const e4t=()=>{$('e4t').textContent='المجموع: '+['e4','e4a','e4q'].reduce((a,i)=>a+(parseInt($(i).value,10)||0),0)+' صفحة'};['e4','e4a','e4q'].forEach(i=>{$(i).oninput=e4t});e4t();
  $('ex').onclick=lib;
- $('es').onclick=()=>{const t=$('e1').value.trim();if(!t)return;b.title=t;b.author=$('e2').value.trim();b.total=+$('e3').value||0;b.read=+$('e4').value||0;b.subj=$('e5').value.trim();b.rating=+$('e7').value;b.notes=$('e8').value.trim();b.kind=$('e11').value;if(b.kind==='explore'||b.ex){b.ex=b.ex||mkEx();b.ex.target=+$('e12').value||20}
+ $('es').onclick=()=>{const t=$('e1').value.trim();if(!t)return;b.title=t;b.author=$('e2').value.trim();b.total=+$('e3').value||0;const pn=Math.max(0,parseInt($('e4').value,10)||0),an=Math.max(0,parseInt($('e4a').value,10)||0),kn=Math.max(0,parseInt($('e4q').value,10)||0);b.read=pn+an+kn;if(an>0||kn>0||b.rm)b.rm={audio:an,quick:kn};b.subj=$('e5').value.trim();b.rating=+$('e7').value;b.notes=$('e8').value.trim();b.kind=$('e11').value;if(b.kind==='explore'||b.ex){b.ex=b.ex||mkEx();b.ex.target=+$('e12').value||20}
   const z=$('e6').value;if(z!==b.status){b.status=z;const d=dk(Date.now());if(z==='reading'&&!b.start)b.start=d;if(z==='done'&&!b.end)b.end=d}
   const sd=$('e9').value,ed=$('e10').value;if(sd)b.start=sd;if(ed)b.end=ed;if(b.status!=='done')b.end='';
   DB.save();pushBook(b);lib()};

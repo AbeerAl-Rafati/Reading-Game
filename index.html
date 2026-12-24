@@ -63,6 +63,9 @@ li{justify-content:space-between}li.g b{color:var(--ok)}li.b b{color:var(--bad)}
 .qbt{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 4px;line-height:1.35}.qbt b{font-size:1.1rem}.qbt small{font-weight:400;font-size:.75rem;opacity:.85}
 #app:has(#dayw){max-width:1400px}.dtool{margin-top:8px}.dtool .ghost{padding:6px 14px;font-size:.9rem}.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:2px solid var(--line);border-radius:14px;background:var(--card);margin-top:10px}.dt{border-collapse:separate;border-spacing:0;width:100%;min-width:560px;font-size:.95rem}.dt th,.dt td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}.dt th{font-weight:700;white-space:nowrap}.dt td:nth-child(n+3),.dt th:nth-child(n+3){text-align:center;white-space:nowrap}.dt td:first-child,.dt th:first-child{position:sticky;inset-inline-start:0;background:var(--card);white-space:nowrap}.dt tr.mh td{position:static;background:var(--bg);font-weight:700;white-space:normal}.dt tr.mh span{font-weight:400;color:var(--mut);font-size:.85rem;margin-inline-start:8px}.dt tr.z td{opacity:.55}.dt td small{color:var(--mut)}
 .qdr{display:flex;gap:8px;align-items:center;margin-top:6px}.qdr input{flex:1;padding:6px 10px;font-size:.95rem}
+.race{padding:12px 14px}.trk{position:relative;height:76px;margin:6px 0}.road{position:absolute;left:0;right:0;top:26px;bottom:8px;background:#4a4f57;border-radius:14px;z-index:0}.road::after{content:"";position:absolute;left:8px;right:8px;top:50%;height:4px;margin-top:-2px;background:repeating-linear-gradient(to left,#ffe066 0 14px,transparent 14px 28px)}.flag{position:absolute;left:4px;top:2px;font-size:1.9rem;z-index:1}.car{position:absolute;top:10px;transition:right .9s ease;z-index:3;line-height:0}.stp{position:absolute;top:0;font-size:.95rem;opacity:.3;z-index:2}.stp.on{opacity:1}.rtx{font-size:1.15rem;margin:2px 0}.stk{margin-top:6px}.stk div{font-size:1.6rem;line-height:1.5}.sw{flex:1;height:34px;padding:0;border-radius:10px;border:3px solid transparent}.sw.on{border-color:var(--ink)}.kset{margin-top:16px;color:var(--mut)}.kset summary{cursor:pointer;font-size:.9rem}
+body.kid{--bg:#dff3ff;--card:#fffdf4;--ink:#1d3557;--mut:#5a6f8f;--acc:#ff7a1a;--accInk:#fff;--line:#9fd3f5;--ok:#2bb673;--bad:#e5484d;background:linear-gradient(#bfe6ff,#fff7d6) fixed}body.kid h1,body.kid h2,body.kid h3{color:#e8590c}body.kid .card{border-radius:22px;border-width:3px}body.kid button{border-radius:20px;font-size:1.2rem}body.kid .big{padding:18px}body.kid .main{border-color:#ff7a1a}
+.win{position:fixed;inset:0;background:rgba(255,255,255,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99;font-size:1.5rem;text-align:center;font-weight:700;overflow:hidden}.win .t{font-size:6rem;animation:kb 1s ease-in-out infinite}.cf{position:fixed;top:-2.5rem;font-size:1.8rem;animation:kf linear forwards}@keyframes kb{50%{transform:translateY(-14px) scale(1.08)}}@keyframes kf{to{transform:translateY(110vh) rotate(360deg)}}
 .mdr{display:flex;gap:8px;margin-top:6px}.mdr button{flex:1;padding:7px 4px;font-size:.9rem}
 .main{border:3px solid var(--acc);padding:16px;margin-top:14px}.main h3{margin:0 0 4px;font-size:1.35rem}.main .big{margin-top:16px;padding:18px;font-size:1.25rem}
 .tdc{padding:10px 12px;margin-top:10px}.tdc .cr{margin-bottom:6px}.tdc .st{gap:8px}.tdc .st div{padding:5px 4px;font-size:.85rem}.tdc .st b{font-size:1.3rem}.tdc .big{margin-top:8px;padding:6px;font-size:.9rem}
@@ -78,7 +81,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 const $=i=>document.getElementById(i),app=$('app');
 let S=null,OS=[],view='home',H={log:[]};
 /* طبقة التخزين: لما تضيفي قاعدة بيانات (Supabase مثلًا) بتغيّري load و save بس */
-const DB={load(){try{const d=JSON.parse(localStorage.getItem('rr')||'{}');return Array.isArray(d.log)?d:{log:[]}}catch(e){return{log:[]}}},save(){try{localStorage.setItem('rr',JSON.stringify(H))}catch(e){}}};
+let SB0=null,KT=0;
+const KID=(()=>{try{return localStorage.getItem('rr_profile')==='kid'}catch(e){return false}})(),KP=KID?'kid_':'';
+if(KID)document.body.classList.add('kid');
+function setProfile(k){try{localStorage.setItem('rr_profile',k?'kid':'main')}catch(e){}location.reload()}
+const DB={load(){try{const d=JSON.parse(localStorage.getItem(KP+'rr')||'{}');return Array.isArray(d.log)?d:{log:[]}}catch(e){return{log:[]}}},save(){try{localStorage.setItem(KP+'rr',JSON.stringify(H))}catch(e){}if(KID)kidPush()}};
 H=DB.load();
 H.pd=H.pd||{};H.books=H.books||[];H.notes=H.notes||[];H.rl=H.rl||[];
 const GOAL={base:1000,step:50,start:'2026-10'};/* هدف الشهر الأول، والزيادة كل شهر، وأول شهر */
@@ -86,6 +93,10 @@ const GOAL={base:1000,step:50,start:'2026-10'};/* هدف الشهر الأول،
 const SB_URL='https://ivzhcfbvyrzikkptavus.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml2emhjZmJ2eXJ6aWtrcHRhdnVzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEyNTkzMjQsImV4cCI6MjEwNjgzNTMyNH0.V6JRJ0brlF4voAS6fxrj07pKQeEWth5XF5DhiFNQdCo';
 let sb=null,U=null;const REC=/type=recovery/.test(location.hash),RECERR=/error_code=otp_expired|error=access_denied/.test(location.hash);
 try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}
+function kidPush(){if(!KID||!SB0||!U)return;clearTimeout(KT);KT=setTimeout(()=>{try{SB0.from('kid_state').upsert({id:'main',user_id:U.id,data:H,updated_at:new Date().toISOString()},{onConflict:'user_id,id'}).then(()=>{},()=>{})}catch(e){}},4000)}
+async function kidRestore(){if(!KID||!SB0||!U)return;if(H.books.length||H.log.length||Object.keys(H.pd).length)return;
+ try{const{data,error}=await SB0.from('kid_state').select('data').eq('id','main').maybeSingle();
+  if(!error&&data&&data.data&&Array.isArray(data.data.log)){H=data.data;H.pd=H.pd||{};H.books=H.books||[];H.notes=H.notes||[];H.rl=H.rl||[];DB.save()}}catch(e){}}
 async function push(rows){if(!sb||!U||!rows.length)return;try{await sb.from('sessions').upsert(rows.map(r=>({id:r.id,t:r.t,book:r.book,mins:r.mins,pages:r.pages,dis:r.dis,pk:r.pk,stages:r.stages,user_id:U.id})),{onConflict:'user_id,id'})}catch(e){}}
 async function pull(){if(!sb||!U)return;try{const{data,error}=await sb.from('sessions').select('id,t,book,mins,pages,dis,pk,stages');if(error)throw error;const ids=new Set(data.map(x=>x.id));data.forEach(x=>{const i=H.log.findIndex(y=>y.id===x.id);if(i<0)H.log.push(x);else H.log[i]=x});DB.save();await push(H.log.filter(x=>!ids.has(x.id)))}catch(e){}
  try{const r=await sb.from('page_days').select('d,n');if(!r.error){const have=new Set(r.data.map(x=>x.d));r.data.forEach(x=>H.pd[x.d]=x.n);DB.save();const loc=Object.keys(H.pd).filter(k=>!have.has(k));if(loc.length)await sb.from('page_days').upsert(loc.map(k=>({d:k,n:H.pd[k],user_id:U.id})),{onConflict:'user_id,d'})}}catch(e){}
@@ -172,9 +183,29 @@ function days(){view='days';document.title='سجل الأيام';
  app.innerHTML=`<div id="dayw"><h2>سجل الأيام</h2><div id="os"></div><p class="mut">كل يوم كم قريتي وبأي كتاب.</p>${body}<button class="big" id="bk">رجوع</button></div>`;
  const z=$('dz');if(z)z.onclick=()=>{dayHide=!dayHide;days()};
  osUI();$('bk').onclick=setup}
+const KCARS=['🚗','🚕','🚙','🏎️','🚓','🚒','🚑','🚜','🚌','🛻','🚐','🛵'];let KPV=0;
+function kcfg(){H.kid=H.kid||{};const k=H.kid;if(!(k.target>0))k.target=6;if(!Array.isArray(k.done))k.done=[];if(!k.car)k.car='#e53935';if(typeof k.name!=='string')k.name='';return k}
+function carSvg(c){return `<svg viewBox="0 0 120 60" width="84" height="42" aria-hidden="true"><rect x="8" y="28" width="104" height="20" rx="9" fill="${c}"/><path d="M30 28L42 10H78L92 28Z" fill="${c}"/><path d="M44 14H62V27H36Z" fill="#cfe8ff"/><path d="M65 14H77L88 27H65Z" fill="#cfe8ff"/><circle cx="34" cy="48" r="10" fill="#222"/><circle cx="34" cy="48" r="4" fill="#bbb"/><circle cx="88" cy="48" r="10" fill="#222"/><circle cx="88" cy="48" r="4" fill="#bbb"/><rect x="4" y="34" width="8" height="6" rx="2" fill="#ffd54f"/></svg>`}
+function kidWin(k){try{beep()}catch(e){}const o=document.createElement('div');o.className='win';let cf='';const ic=['🎉','⭐','🏆','✨','🚗'];for(let i=0;i<26;i++)cf+=`<span class="cf" style="left:${Math.round(Math.random()*96)}%;animation-duration:${(2+Math.random()*2).toFixed(1)}s;animation-delay:${Math.random().toFixed(1)}s">${ic[i%5]}</span>`;
+ o.innerHTML=cf+`<div class="t">🏆</div><div>${k.name?esc(k.name)+'، ':''}فزت بسباق اليوم!</div><div style="margin:8px 0;font-size:3rem">${KCARS[(k.done.length-1)%KCARS.length]}</div><div class="mut">ملصق جديد بالألبوم</div><button style="margin-top:18px">تمام</button>`;
+ o.onclick=()=>{if(o.remove)o.remove()};document.body.appendChild(o)}
+function raceUI(){const el=$('rc');if(!el||!KID)return;const k=kcfg(),t=dk(Date.now()),p=H.pd[t]||0,f=Math.min(1,p/k.target),win=p>=k.target,fresh=win&&!k.done.includes(t);if(fresh){k.done.push(t);DB.save()}
+ const seg=Math.min(k.target,10);let stars='';for(let j=1;j<seg;j++){const q=j/seg;stars+=`<span class="stp${f>=q?' on':''}" style="right:calc((100% - 96px)*${q.toFixed(3)} + 34px)">⭐</span>`}
+ const ds=new Set(k.done),d=new Date();let st=0;if(!ds.has(dk(d)))d.setDate(d.getDate()-1);while(ds.has(dk(d))){st++;d.setDate(d.getDate()-1)}
+ const msg=win?'🏆 فزت اليوم!':f>=.5?'قربت كتير! 💪':p>0?'كمّل يا بطل 👍':'يلا نبدأ السباق!';
+ el.innerHTML=`<h3 style="margin:0 0 4px">${k.name?esc(k.name)+'، ':''}سباق اليوم 🏁</h3><div class="trk"><div class="road"></div><span class="flag">🏁</span>${stars}<div class="car" id="kcar" style="right:calc((100% - 96px)*${KPV})">${carSvg(k.car)}</div></div><p class="rtx"><b>${p}</b> / ${k.target} صفحة &nbsp; ${msg}${st>=2?' &nbsp; 🔥 '+st+' أيام متتالية':''}</p>${k.done.length?`<div class="stk"><small class="mut">ألبوم الملصقات (${k.done.length})</small><div>${k.done.slice(-24).map((x,i)=>`<span title="${x}">${KCARS[(k.done.length-Math.min(24,k.done.length)+i)%KCARS.length]}</span>`).join('')}</div></div>`:''}`;
+ const go=()=>{const c=$('kcar');if(c)c.style.right='calc((100% - 96px)*'+f+')'};
+ if(typeof requestAnimationFrame==='function')setTimeout(go,40);else go();KPV=f;
+ if(fresh)kidWin(k)}
+function kidSet(){const k=kcfg(),n=$('kn'),t=$('kt'),c=$('kcol');if(!n||!t||!c)return;n.value=k.name;t.value=k.target;
+ const cols=['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa'];
+ const paint=()=>{c.innerHTML=cols.map(x=>`<button class="sw${k.car===x?' on':''}" data-c="${x}" style="background:${x}"></button>`).join('')};paint();
+ c.onclick=e=>{const x=e.target&&e.target.dataset&&e.target.dataset.c;if(x){k.car=x;DB.save();paint();raceUI()}};
+ n.onchange=()=>{k.name=n.value.trim().slice(0,30);DB.save();raceUI()};
+ t.onchange=()=>{const v=parseInt(t.value,10);k.target=v>0&&v<=500?v:6;t.value=k.target;DB.save();raceUI()}}
 function todayStats(){const t=dk(Date.now());let m=0,st=0;(H.log||[]).forEach(x=>{if(dk(x.t)===t){m+=+x.mins||0;st+=+x.stages||0}});return{p:(H.pd&&H.pd[t])||0,st:st,m:m}}
 function tdUI(){const el=$('td');if(!el)return;const x=todayStats();el.innerHTML=`<div class="cr"><span>إنجازك اليوم</span></div><div class="st" style="margin-top:0;grid-template-columns:1fr 1fr 1fr"><div><b>${x.p}</b>صفحة</div><div><b>${x.st}</b>مرحلة</div><div><b>${x.m}</b>دقيقة</div></div><button class="ghost big" id="dyb">سجل الأيام</button>`;const b=$('dyb');if(b)b.onclick=days}
-function gmUI(){const ym=ymOf(new Date()),c=mPages(ym),g=goalFor(ym);$('gm').innerHTML=`<div class="cr"><span>هدف هالشهر</span><b>${c} / ${g}</b></div><div class="bar"><i style="width:${Math.min(100,c/g*100)}%"></i></div>`;tdUI()}
+function gmUI(){const ym=ymOf(new Date()),c=mPages(ym),g=goalFor(ym);$('gm').innerHTML=`<div class="cr"><span>هدف هالشهر</span><b>${c} / ${g}</b></div><div class="bar"><i style="width:${Math.min(100,c/g*100)}%"></i></div>`;tdUI();if(KID)raceUI()}
 function saveSess(){if(!S)return;const r={id:S.id,t:S.id,book:S.book,mins:S.mins,pages:S.pages,dis:S.dis,pk:S.pk,stages:S.done};const i=H.log.findIndex(x=>x.id===S.id);if(i<0)H.log.push(r);else H.log[i]=r;DB.save();push([r])}
 const pad=n=>String(n).padStart(2,'0');
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -223,9 +254,9 @@ function alSync(){if(!PUSH_ON||!sb||!U)return;
 
 function setup(){
  view='home';document.title='رحلة القراءة';
- app.innerHTML=`<div class="rb" id="rb"></div><h1>رحلة القراءة</h1>
- <p class="mut">قسّمي القراءة لمراحل قصيرة. بين كل مرحلة استراحة محترمة، وأي شي بدك تدوري عليه بتسجليه وبتدوري عليه بالاستراحة.</p>
- <div class="card" id="gm"></div><div id="os"></div><div class="card main" id="ns"><h3>سجّلي قراءتك</h3><label for="bs">شو الكتاب؟</label><select id="bs"></select><div id="nbk"><input id="book" placeholder="اسم الكتاب" style="margin-top:8px"><input id="bpg" type="number" min="0" inputmode="numeric" placeholder="عدد صفحاته (اختياري)" style="margin-top:8px"><button class="ghost big" id="qa2" style="margin-top:8px">أضيفه لمكتبتي بس، بدون جلسة</button></div>
+ app.innerHTML=`<div class="rb" id="rb"></div><h1>${KID?'سباق القراءة 🏎️':'رحلة القراءة'}</h1>
+ <p class="mut">${KID?'كل صفحة بتقدّم سيارتك. وصّلها لخط النهاية 🏁':'قسّمي القراءة لمراحل قصيرة. بين كل مرحلة استراحة محترمة، وأي شي بدك تدوري عليه بتسجليه وبتدوري عليه بالاستراحة.'}</p>
+ ${KID?'<div class="card race" id="rc"></div>':''}<div class="card" id="gm"${KID?' style="display:none"':''}></div><div id="os"></div><div class="card main" id="ns"><h3>سجّلي قراءتك</h3><label for="bs">شو الكتاب؟</label><select id="bs"></select><div id="nbk"><input id="book" placeholder="اسم الكتاب" style="margin-top:8px"><input id="bpg" type="number" min="0" inputmode="numeric" placeholder="عدد صفحاته (اختياري)" style="margin-top:8px"><button class="ghost big" id="qa2" style="margin-top:8px">أضيفه لمكتبتي بس، بدون جلسة</button></div>
 <label>كيف عم تقري؟</label><div class="mdr" id="mdr"></div>
 <div class="qlc" id="qlw"><label>تسجيل سريع (صفحات بدون جلسة)</label><div id="ql"></div></div>
 <p class="msg" id="qm" style="min-height:0;margin:8px 0 0;font-size:.9rem"></p>
@@ -235,9 +266,10 @@ function setup(){
 <button class="big" id="st">يلا نبلّش الرحلة</button>
 <button class="ghost" id="pnb" style="margin-top:10px;padding:6px 14px;font-size:.9rem;width:100%"></button><p class="mut" id="pns" style="margin:4px 0 0;font-size:.85rem"></p></div></div><div class="card tdc" id="td"></div>
  
- <button class="ghost big" id="sb" style="margin-top:10px">لوحة الإنجاز</button><button class="ghost big" id="lb" style="margin-top:10px">مكتبتي</button><button class="ghost big" id="nt" style="margin-top:10px">دفتر الفضول</button>`;
+ <button class="ghost big" id="sb" style="margin-top:10px">لوحة الإنجاز</button><button class="ghost big" id="lb" style="margin-top:10px">مكتبتي</button><button class="ghost big" id="nt" style="margin-top:10px">دفتر الفضول</button>${KID?'<details class="kset"><summary>⚙️ للأهل</summary><label for="kn">اسم الطفل</label><input id="kn" maxlength="30" placeholder="الاسم (اختياري)"><label for="kt">كم صفحة بدنا نقرا باليوم؟</label><input id="kt" type="number" min="1" max="500" inputmode="numeric"><label>لون السيارة</label><div class="mdr" id="kcol"></div><button class="ghost big" id="momb">👩 رجوع لوضع الأهل</button></details>':'<button class="ghost big" id="kidb" style="margin-top:10px">🧒 وضع الطفل</button>'}`;
  const calc=()=>{const n=+$('n').value,m=+$('m').value,t=n*m+(n-1)*5;$('tot').textContent='المجموع تقريبًا: '+Math.floor(t/60)+' ساعة و'+t%60+' دقيقة، مع الاستراحات.'};
  $('n').onchange=$('m').onchange=calc;calc();
+ if(KID){$('m').innerHTML='<option>5</option><option selected>10</option><option>15</option><option>20</option>';$('n').value='2';calc()}
  const bs=$('bs'),open=H.books.filter(b=>b.status!=='done').sort((a,b)=>(a.status==='reading'?0:1)-(b.status==='reading'?0:1));
  open.forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=(b.kind==='explore'?'🔎 ':'')+b.title;bs.append(o)});
  const dn=H.books.filter(b=>b.status==='done');if(dn.length){const g=document.createElement('optgroup');g.label='✔ خلصتيها';dn.forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=(b.kind==='explore'?'🔎 ':'')+b.title;g.append(o)});bs.append(g)}const o2=document.createElement('option');o2.value='-2';o2.textContent='بدون كتاب (للتسجيل السريع بس)';bs.append(o2);
@@ -246,8 +278,9 @@ function setup(){
  const sel=open.find(b=>b.id===H.sel)||open[0];bs.value=sel?sel.id:0;
  const tg=()=>{const v=String(bs.value);$('nbk').style.display=(v==='0'||v==='-1')?'':'none';$('qlw').style.display=(v==='0'||v==='-1')?'none':'';const xb=H.books.find(x=>String(x.id)===v);if(v==='-1'||(xb&&xb.kind==='explore')){$('n').value='2';calc()}};bs.onchange=()=>{tg();const v=+bs.value;if(v>0){H.sel=H.qb=v;DB.save()}else if(v===-2){H.qb=0;DB.save()}};tg();
  const mdUI=()=>{$('mdr').innerHTML=Object.keys(MDN).map(k=>`<button class="${(H.rm||'paper')===k?'':'ghost'}" data-m="${k}">${MDN[k]}</button>`).join('')};$('mdr').onclick=e=>{const k=e.target&&e.target.dataset&&e.target.dataset.m;if(k){H.rm=k;DB.save();mdUI()}};mdUI();
- const pnUI=()=>{const b=$('pnb');if(!pushSupported()){b.style.display='none';return}b.textContent=PUSH_ON?'🔔 التنبيه شغّال (دوسي لإيقافه)':'🔔 فعّلي التنبيه حتى لو سكّرتي المتصفح'};
+ const pnUI=()=>{const b=$('pnb');if(!pushSupported()||KID){b.style.display='none';return}b.textContent=PUSH_ON?'🔔 التنبيه شغّال (دوسي لإيقافه)':'🔔 فعّلي التنبيه حتى لو سكّرتي المتصفح'};
  $('pnb').onclick=async()=>{const m=$('pns');m.textContent='لحظة...';try{if(PUSH_ON){await pushDisable();m.textContent='تم إيقاف التنبيه.'}else m.textContent=await pushEnable()}catch(e){m.textContent='ما زبط التفعيل. تأكدي من الـ Edge Function ومن رفع ملف sw.js.'}pnUI()};pnUI();
+ if($('kidb'))$('kidb').onclick=()=>setProfile(1);if($('momb'))$('momb').onclick=()=>setProfile(0);if(KID){raceUI();kidSet()}
  $('sb').onclick=stats;$('lb').onclick=lib;$('nt').onclick=notes;gmUI();osUI();qdate='';rbUI();qlUI();$('qm').textContent=qmsg;qmsg='';
  $('qa2').onclick=()=>{const t=$('book').value.trim();if(!t){$('book').focus();return}const xp=String($('bs').value)==='-1';
   const b={id:Date.now(),title:t,author:'',total:+$('bpg').value||0,subj:'',status:'want',read:0,mins:0,rating:0,notes:'',start:'',end:'',kind:xp?'explore':'full',ex:xp?mkEx():null};
@@ -465,7 +498,7 @@ function notes(){
 }
 function raw(){
  view='raw';document.title='البيانات الخام';let a='',b='';
- try{a=localStorage.getItem('rr')||'';b=localStorage.getItem('rr_s')||''}catch(e){}
+ try{a=localStorage.getItem(KP+'rr')||'';b=localStorage.getItem(KP+'rr_s')||''}catch(e){}
  app.innerHTML=`<h2>البيانات الخام</h2><p class="mut">كل شي محفوظ على هالجهاز بهالمتصفح. اضغطي جوّا المربع، حدّدي الكل وانسخي.</p>
  <h3>الجلسات المفتوحة (فيها ملاحظاتك)</h3><textarea id="r1" rows="9" readonly dir="ltr"></textarea>
  <h3>باقي البيانات</h3><textarea id="r2" rows="9" readonly dir="ltr"></textarea>
@@ -534,8 +567,8 @@ function stats(){
 }
 /* حفظ الجلسة الجارية: لو طلعتي من الصفحة أو سكّر المتصفح، بترجعي تكملي من وين وقفتي */
 let lp=0;
-function persist(){try{localStorage.setItem('rr_s',OS.length?JSON.stringify({os:OS,cur:S?S.id:null,v:view}):'')}catch(e){}}
-function restore(){try{const j=localStorage.getItem('rr_s');if(!j)return false;let x=JSON.parse(j);if(x&&x.ph)x={os:[x],cur:x.id,v:'session'};if(!x||!Array.isArray(x.os))return false;OS=x.os.filter(o=>o&&o.id&&o.ph&&o.ph!=='done');if(!OS.length)return false;S=OS.find(o=>o.id===x.cur)||null;if(S&&x.v==='session'){render();tick();return true}setup();tick();return true}catch(e){return false}}
+function persist(){try{localStorage.setItem(KP+'rr_s',OS.length?JSON.stringify({os:OS,cur:S?S.id:null,v:view}):'')}catch(e){}}
+function restore(){try{const j=localStorage.getItem(KP+'rr_s');if(!j)return false;let x=JSON.parse(j);if(x&&x.ph)x={os:[x],cur:x.id,v:'session'};if(!x||!Array.isArray(x.os))return false;OS=x.os.filter(o=>o&&o.id&&o.ph&&o.ph!=='done');if(!OS.length)return false;S=OS.find(o=>o.id===x.cur)||null;if(S&&x.v==='session'){render();tick();return true}setup();tick();return true}catch(e){return false}}
 const boot=()=>{const r=restore();syncPocket();if(!r)setup()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){sched();alSync();persist()}else{tick();try{if(OS.some(x=>!x.paused&&(x.ph==='read'||x.ph==='break')))navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}});
 addEventListener('pagehide',persist);
@@ -546,7 +579,7 @@ function login(){
  <label for="pw">كلمة السر</label><input id="pw" type="password" autocomplete="current-password" dir="ltr">
  <div class="row"><button id="li">دخول</button><button class="ghost" id="su">حساب جديد</button></div>
  <button class="ghost big" id="fp" style="margin-top:8px">نسيت كلمة السر؟</button>
- <p class="msg" id="ms"></p><button class="ghost big" id="gs">كمّلي بدون حساب</button>`;
+ <p class="msg" id="ms"></p><button class="ghost big" id="gs">كمّلي بدون حساب</button><button class="ghost big" id="kb" style="margin-top:10px">🧒 دخول الطفل</button>`;
  const say=t=>$('ms').textContent=t;
  const cred=()=>{const e=$('em').value.trim(),p=$('pw').value;if(!e||p.length<6){say('اكتبي إيميل وكلمة سر من 6 أحرف على الأقل.');return null}return{email:e,password:p}};
  const done=async u=>{U=u;say('لحظة، عم نجيب بياناتك...');await pull();setup()};
@@ -559,6 +592,7 @@ function login(){
    if(error)return say('صار خطأ: '+error.message);
    if(data.session)done(data.user);else say('بعتنالك رسالة تأكيد على الإيميل. أكّديها وبعدين دوسي دخول.')}catch(e){say('ما في اتصال بالإنترنت.')}};
  $('gs').onclick=()=>{try{localStorage.setItem('rr_guest','1')}catch(e){}setup()};
+ $('kb').onclick=()=>setProfile(1);
  $('fp').onclick=async()=>{const e=$('em').value.trim();if(!e)return say('اكتبي إيميلك فوق وبعدين دوسي نسيت كلمة السر.');say('لحظة...');
   try{const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});
    if(error)return say(/rate|seconds|limit/i.test(error.message)?'استني شوي وجرّبي كمان مرة، في حد لعدد الرسائل.':'صار خطأ: '+error.message);
@@ -579,6 +613,7 @@ setInterval(tick,500);
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 (async()=>{
  if(!sb){boot();return}
+ if(KID){try{const{data}=await sb.auth.getSession();U=data.session?data.session.user:null}catch(e){}SB0=sb;sb=null;await kidRestore();boot();return}
  try{const{data}=await sb.auth.getSession();U=data.session?data.session.user:null}catch(e){}
  if(REC&&U){newpass();return}
  let g=0;try{g=localStorage.getItem('rr_guest')}catch(e){}

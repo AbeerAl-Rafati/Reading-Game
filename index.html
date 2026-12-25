@@ -81,7 +81,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 const $=i=>document.getElementById(i),app=$('app');
 let S=null,OS=[],view='home',H={log:[]};
 /* طبقة التخزين: لما تضيفي قاعدة بيانات (Supabase مثلًا) بتغيّري load و save بس */
-let SB0=null,KT=0;
+let SB0=null,KT=0,KC=null;
 const KID=(()=>{try{return localStorage.getItem('rr_profile')==='kid'}catch(e){return false}})(),KP=KID?'kid_':'';
 if(KID)document.body.classList.add('kid');
 function setProfile(k){try{localStorage.setItem('rr_profile',k?'kid':'main')}catch(e){}location.reload()}
@@ -92,7 +92,7 @@ const GOAL={base:1000,step:50,start:'2026-10'};/* هدف الشهر الأول،
 /* ربط Supabase: المفتاح العام (anon) مسموح يكون بالكود، والحماية من سياسة RLS */
 const SB_URL='https://ivzhcfbvyrzikkptavus.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml2emhjZmJ2eXJ6aWtrcHRhdnVzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEyNTkzMjQsImV4cCI6MjEwNjgzNTMyNH0.V6JRJ0brlF4voAS6fxrj07pKQeEWth5XF5DhiFNQdCo';
 let sb=null,U=null;const REC=/type=recovery/.test(location.hash),RECERR=/error_code=otp_expired|error=access_denied/.test(location.hash);
-try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}
+try{sb=window.supabase.createClient(SB_URL,SB_KEY,KID?{auth:{detectSessionInUrl:false}}:undefined)}catch(e){}
 function kidPush(){if(!KID||!SB0||!U)return;clearTimeout(KT);KT=setTimeout(()=>{try{SB0.from('kid_state').upsert({id:'main',user_id:U.id,data:H,updated_at:new Date().toISOString()},{onConflict:'user_id,id'}).then(()=>{},()=>{})}catch(e){}},4000)}
 async function kidRestore(){if(!KID||!SB0||!U)return;if(H.books.length||H.log.length||Object.keys(H.pd).length)return;
  try{const{data,error}=await SB0.from('kid_state').select('data').eq('id','main').maybeSingle();
@@ -134,11 +134,11 @@ function rbUI(){const el=$('rb');if(!el)return;if(readToday()){el.className='rb 
 function qlUI(){const el=$('ql');if(!el)return;const td=dk(Date.now()),qd=(qdate&&qdate<=td)?qdate:td,es=H.rl.filter(e=>e.d===qd).sort((a,b)=>a.id-b.id);
  const hm=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
  el.innerHTML=`<div class="qdr"><label for="qd" style="margin:0;white-space:nowrap">📅 تاريخ القراءة</label><input id="qd" type="date" value="${qd}" max="${td}"></div>
- <div class="row" style="margin-top:8px"><button class="qbt" id="q3"><b>3 صفحات</b><small>قراءة-3</small></button><button class="qbt" id="q7"><b>7 صفحات</b><small>قراءة-7</small></button><button class="qbt" id="qmo"><b>أكثر من 7</b><small>قراءة-أكثر</small></button></div>
+ <div class="row" style="margin-top:8px">${KID?'<button class="qbt" id="q1"><b>صفحة</b><small>قراءة-1</small></button>':''}<button class="qbt" id="q3"><b>3 صفحات</b><small>قراءة-3</small></button><button class="qbt" id="q7"><b>7 صفحات</b><small>قراءة-7</small></button><button class="qbt" id="qmo"><b>أكثر من 7</b><small>قراءة-أكثر</small></button></div>
  <div class="pk" id="qx" style="display:none;margin-top:10px;flex-wrap:wrap"><input id="qn" type="number" min="1" max="1000" inputmode="numeric" placeholder="كم صفحة بالضبط؟" style="flex:1 1 40%;min-width:110px"><input id="qmn" type="number" min="0" max="600" inputmode="numeric" placeholder="دقايق (اختياري)" style="flex:1 1 40%;min-width:110px"><button id="qok">تأكيد</button></div>
 <div class="qlr">${es.length?`<details><summary>تسجيلات ${qd===td?'اليوم':qd} (${es.length})</summary><ul>${es.map(e=>`<li><span>${MDI[e.md||'paper']||''} +${e.n} | ${esc(e.bk||'بدون كتاب')} | ${e.d===td?hm(e.t):e.d}</span><b>${esc(e.lb)}</b></li>`).join('')}</ul></details>`:'<span style="flex:1"></span>'}<button class="ghost" id="qu" ${es.length?'':'disabled'}>↩ تراجع${es.length?' (+'+es[es.length-1].n+')':''}</button></div>`;
  const lg=(n,lb,mn)=>{mn=Number.isInteger(mn)&&mn>0&&mn<=600?mn:0;if(!(Number.isInteger(n)&&n>=1&&n<=1000)){$('qm').textContent='اكتبي رقم صحيح من 1 لـ 1000.';return}const v=String($('bs').value);if(v==='0'||v==='-1'){$('qm').textContent='ضيفي الكتاب لمكتبتك أول، أو اختاري كتاب من القائمة.';return}H.qb=v==='-2'?0:+v;const e=qlAdd(n,lb,qd,mn);qlUI();$('qm').textContent='انسجّل +'+n+(e.bk?' لـ '+e.bk:'')+' ('+MDN[e.md||'paper']+')'+(qd!==td?' بتاريخ '+qd:'')+(mn?' | '+mn+' دقيقة':'');gmUI();rbUI()};
- $('q3').onclick=()=>lg(3,'قراءة-3');$('q7').onclick=()=>lg(7,'قراءة-7');
+ if($('q1'))$('q1').onclick=()=>lg(1,'قراءة-1');$('q3').onclick=()=>lg(3,'قراءة-3');$('q7').onclick=()=>lg(7,'قراءة-7');
  $('qmo').onclick=()=>{$('qx').style.display='flex';$('qn').focus()};
  $('qok').onclick=()=>lg(+$('qn').value,'قراءة-أكثر',parseInt($('qmn').value,10)||0);$('qn').onkeydown=$('qmn').onkeydown=e=>{if(e.key==='Enter')$('qok').onclick()};
  $('qd').onchange=()=>{const v=$('qd').value;qdate=(v&&v<=td&&v!==td)?v:'';qlUI()};
@@ -197,12 +197,25 @@ function raceUI(){const el=$('rc');if(!el||!KID)return;const k=kcfg(),t=dk(Date.
  const go=()=>{const c=$('kcar');if(c)c.style.right='calc((100% - 96px)*'+f+')'};
  if(typeof requestAnimationFrame==='function')setTimeout(go,40);else go();KPV=f;
  if(fresh)kidWin(k)}
+function kidAcc(){const el=$('kacc');if(!el)return;
+ if(U){const own=!!(SB0&&KC&&SB0===KC);
+  el.innerHTML=`<p style="margin:4px 0">✅ بيانات الطفل محفوظة على حساب: <b dir="ltr">${esc(U.email||'')}</b>${own?'':' (نفس حساب الأهل)'}</p>${own?'<button class="ghost" id="klo" style="padding:6px 14px;font-size:.9rem">تسجيل خروج من حساب الطفل</button>':''}`;
+  if(own)$('klo').onclick=async()=>{try{await KC.auth.signOut()}catch(e){}location.reload()};return}
+ el.innerHTML=`<p style="margin:4px 0">⚠️ بيانات الطفل محفوظة على هالجهاز بس. سجّلي إيميل عشان تضل محفوظة وتفتحيها من أي جهاز.</p><input id="kem" type="email" dir="ltr" placeholder="الإيميل" autocomplete="email"><input id="kpw" type="password" dir="ltr" placeholder="كلمة السر (6 أحرف على الأقل)" autocomplete="current-password" style="margin-top:8px"><div class="row"><button id="kli">دخول</button><button class="ghost" id="ksu">حساب جديد</button></div><p class="mut" id="kms" style="margin:6px 0 0"></p>`;
+ const say=t=>{const m=$('kms');if(m)m.textContent=t},cr=()=>{const e=$('kem').value.trim(),p=$('kpw').value;if(!e||p.length<6){say('اكتبي إيميل صحيح وكلمة سر 6 أحرف على الأقل.');return null}return{email:e,password:p}};
+ const linked=async u=>{U=u;SB0=KC;await kidRestore();kidPush();kidAcc();raceUI()};
+ $('kli').onclick=async()=>{const c=cr();if(!c)return;if(!KC)return say('ما قدرت أتصل بالخدمة.');say('لحظة...');
+  try{const{data,error}=await KC.auth.signInWithPassword(c);if(error)return say('صار خطأ: '+error.message);await linked(data.user)}catch(e){say('ما في اتصال بالإنترنت.')}};
+ $('ksu').onclick=async()=>{const c=cr();if(!c)return;if(!KC)return say('ما قدرت أتصل بالخدمة.');say('لحظة...');
+  try{const{data,error}=await KC.auth.signUp({email:c.email,password:c.password,options:{emailRedirectTo:location.origin+location.pathname}});
+   if(error)return say('صار خطأ: '+error.message);
+   if(data.session)await linked(data.user);else say('بعتنالك رسالة تأكيد على الإيميل. أكّديها وبعدين دوسي دخول.')}catch(e){say('ما في اتصال بالإنترنت.')}}}
 function kidSet(){const k=kcfg(),n=$('kn'),t=$('kt'),c=$('kcol');if(!n||!t||!c)return;n.value=k.name;t.value=k.target;
  const cols=['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa'];
  const paint=()=>{c.innerHTML=cols.map(x=>`<button class="sw${k.car===x?' on':''}" data-c="${x}" style="background:${x}"></button>`).join('')};paint();
  c.onclick=e=>{const x=e.target&&e.target.dataset&&e.target.dataset.c;if(x){k.car=x;DB.save();paint();raceUI()}};
  n.onchange=()=>{k.name=n.value.trim().slice(0,30);DB.save();raceUI()};
- t.onchange=()=>{const v=parseInt(t.value,10);k.target=v>0&&v<=500?v:6;t.value=k.target;DB.save();raceUI()}}
+ t.onchange=()=>{const v=parseInt(t.value,10);k.target=v>0&&v<=500?v:6;t.value=k.target;DB.save();raceUI()};kidAcc()}
 function todayStats(){const t=dk(Date.now());let m=0,st=0;(H.log||[]).forEach(x=>{if(dk(x.t)===t){m+=+x.mins||0;st+=+x.stages||0}});return{p:(H.pd&&H.pd[t])||0,st:st,m:m}}
 function tdUI(){const el=$('td');if(!el)return;const x=todayStats();el.innerHTML=`<div class="cr"><span>إنجازك اليوم</span></div><div class="st" style="margin-top:0;grid-template-columns:1fr 1fr 1fr"><div><b>${x.p}</b>صفحة</div><div><b>${x.st}</b>مرحلة</div><div><b>${x.m}</b>دقيقة</div></div><button class="ghost big" id="dyb">سجل الأيام</button>`;const b=$('dyb');if(b)b.onclick=days}
 function gmUI(){const ym=ymOf(new Date()),c=mPages(ym),g=goalFor(ym);$('gm').innerHTML=`<div class="cr"><span>هدف هالشهر</span><b>${c} / ${g}</b></div><div class="bar"><i style="width:${Math.min(100,c/g*100)}%"></i></div>`;tdUI();if(KID)raceUI()}
@@ -266,10 +279,10 @@ function setup(){
 <button class="big" id="st">يلا نبلّش الرحلة</button>
 <button class="ghost" id="pnb" style="margin-top:10px;padding:6px 14px;font-size:.9rem;width:100%"></button><p class="mut" id="pns" style="margin:4px 0 0;font-size:.85rem"></p></div></div><div class="card tdc" id="td"></div>
  
- <button class="ghost big" id="sb" style="margin-top:10px">لوحة الإنجاز</button><button class="ghost big" id="lb" style="margin-top:10px">مكتبتي</button><button class="ghost big" id="nt" style="margin-top:10px">دفتر الفضول</button>${KID?'<details class="kset"><summary>⚙️ للأهل</summary><label for="kn">اسم الطفل</label><input id="kn" maxlength="30" placeholder="الاسم (اختياري)"><label for="kt">كم صفحة بدنا نقرا باليوم؟</label><input id="kt" type="number" min="1" max="500" inputmode="numeric"><label>لون السيارة</label><div class="mdr" id="kcol"></div><button class="ghost big" id="momb">👩 رجوع لوضع الأهل</button></details>':'<button class="ghost big" id="kidb" style="margin-top:10px">🧒 وضع الطفل</button>'}`;
+ <button class="ghost big" id="sb" style="margin-top:10px">لوحة الإنجاز</button><button class="ghost big" id="lb" style="margin-top:10px">مكتبتي</button><button class="ghost big" id="nt" style="margin-top:10px">دفتر الفضول</button>${KID?'<details class="kset"><summary>⚙️ للأهل</summary><label for="kn">اسم الطفل</label><input id="kn" maxlength="30" placeholder="الاسم (اختياري)"><label for="kt">كم صفحة بدنا نقرا باليوم؟</label><input id="kt" type="number" min="1" max="500" inputmode="numeric"><label>لون السيارة</label><div class="mdr" id="kcol"></div><h3 style="margin:18px 0 4px">☁️ حفظ البيانات</h3><div id="kacc"></div><button class="ghost big" id="momb">👩 رجوع لوضع الأهل</button></details>':'<button class="ghost big" id="kidb" style="margin-top:10px">🧒 وضع الطفل</button>'}`;
  const calc=()=>{const n=+$('n').value,m=+$('m').value,t=n*m+(n-1)*5;$('tot').textContent='المجموع تقريبًا: '+Math.floor(t/60)+' ساعة و'+t%60+' دقيقة، مع الاستراحات.'};
  $('n').onchange=$('m').onchange=calc;calc();
- if(KID){$('m').innerHTML='<option>5</option><option selected>10</option><option>15</option><option>20</option>';$('n').value='2';calc()}
+ if(KID){$('m').innerHTML='<option>5</option><option selected>10</option><option>15</option><option>20</option>';$('n').value='1';calc()}
  const bs=$('bs'),open=H.books.filter(b=>b.status!=='done').sort((a,b)=>(a.status==='reading'?0:1)-(b.status==='reading'?0:1));
  open.forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=(b.kind==='explore'?'🔎 ':'')+b.title;bs.append(o)});
  const dn=H.books.filter(b=>b.status==='done');if(dn.length){const g=document.createElement('optgroup');g.label='✔ خلصتيها';dn.forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=(b.kind==='explore'?'🔎 ':'')+b.title;g.append(o)});bs.append(g)}const o2=document.createElement('option');o2.value='-2';o2.textContent='بدون كتاب (للتسجيل السريع بس)';bs.append(o2);
@@ -613,7 +626,10 @@ setInterval(tick,500);
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 (async()=>{
  if(!sb){boot();return}
- if(KID){try{const{data}=await sb.auth.getSession();U=data.session?data.session.user:null}catch(e){}SB0=sb;sb=null;await kidRestore();boot();return}
+ if(KID){let kc=null,ku=null;try{kc=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:'rr-kid-auth'}})}catch(e){}
+  try{if(kc){const{data}=await kc.auth.getSession();ku=data.session?data.session.user:null}}catch(e){}
+  if(ku){U=ku;SB0=kc}else{try{const{data}=await sb.auth.getSession();U=data.session?data.session.user:null}catch(e){}SB0=U?sb:kc}
+  KC=kc;sb=null;await kidRestore();boot();return}
  try{const{data}=await sb.auth.getSession();U=data.session?data.session.user:null}catch(e){}
  if(REC&&U){newpass();return}
  let g=0;try{g=localStorage.getItem('rr_guest')}catch(e){}

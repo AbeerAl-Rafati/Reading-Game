@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>القراءة المنهجية</title>
+<meta name="claude:search" content="صفحة بالعربي لبناء منهج قراءة بأي علم: خريطة مراحل وكتب مع متابعة أسبوعية للالتزام. A reading curriculum map and tracker.">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e4eeec;--card:#f7fbfa;--ink:#14383f;--mut:#5d7a7f;--acc:#e8a23a;--accInk:#3a2600;--line:#c5d8d5;--ok:#2e7d4f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f2226;--card:#16323a;--ink:#e3f0ee;--mut:#8fb0b4;--acc:#f0b04c;--line:#25474f;--ok:#6fd49a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f2226;--card:#16323a;--ink:#e3f0ee;--mut:#8fb0b4;--acc:#f0b04c;--line:#25474f;--ok:#6fd49a;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.7 Tajawal,Tahoma,sans-serif}
+h1,h2,h3,.num{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;margin:0;line-height:1.3}
+.wrap{padding:18px}header{display:flex;gap:14px;align-items:center;flex-wrap:wrap}h1{font-size:2rem}a{color:inherit}
+.find{flex:1;display:flex;gap:8px;min-width:min(100%,320px)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+button{font:700 1rem Tajawal,sans-serif;background:var(--acc);color:var(--accInk);border:0;border-radius:10px;padding:8px 16px;cursor:pointer;white-space:nowrap}
+button.g{background:none;color:var(--ink);border:2px solid var(--line);font-size:.85rem;padding:4px 10px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{display:grid;grid-template-columns:200px minmax(0,1fr) 250px;gap:18px;margin-top:18px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:1fr}#map{order:-1}}
+.box{background:var(--card);border-radius:14px;padding:14px}.mut{color:var(--mut);font-size:.9rem}
+.pl{display:block;width:100%;text-align:right;white-space:normal;margin-top:8px}
+.road{margin:12px 8px 0 0;border-right:4px solid var(--line);padding-right:22px}
+.stage{position:relative;margin-bottom:26px}
+.stage>h3{font-size:1.4rem}.stage>h3:before{content:'';position:absolute;right:-34px;top:6px;width:20px;height:20px;border-radius:50%;background:var(--bg);border:4px solid var(--line)}
+.stage.done>h3:before{background:var(--ok);border-color:var(--ok)}.stage.now>h3:before{background:var(--acc);border-color:var(--acc)}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:8px}
+.bk{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.bk.now{border-color:var(--acc)}.bk.done{border-color:var(--ok)}
+.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.row input{width:90px;flex:1}
+.num{font-size:2.2rem}.wk{display:flex;gap:4px;height:60px;align-items:flex-end;margin:8px 0}.wk i{flex:1;background:var(--line);min-height:3px;border-radius:4px 4px 0 0}.wk i.ok{background:var(--ok)}
+#paste textarea{min-height:110px}
+</style></head><body>
+<div class="wrap">
+<header><h1>القراءة المنهجية</h1>
+<div class="find"><input id="q" placeholder="بدي أتقن علم…  (مثلاً: أصول الفقه)" aria-label="العلم"><select id="lv" aria-label="مستواك" style="width:auto"><option>مبتدئة</option><option>متوسطة</option><option>متقدمة</option></select><button id="go">ابني الخريطة</button></div>
+<a href="index.html">رجوع للعبة</a></header>
+<p class="mut" id="msg" role="status"></p>
+<div id="paste" class="box" hidden><p>المساعد المباشر مش شغّال. انسخي الطلب، ابعتيه لـ Gemini، والصقي الرد هون.</p>
+<textarea id="pr" readonly></textarea><p class="row"><button id="cp">انسخي الطلب</button></p>
+<textarea id="ans" placeholder="الصقي الرد هون" aria-label="الرد"></textarea><p class="row"><button id="use">اعملي الخريطة</button><button class="g" id="cl">سكّري</button></p></div>
+<main><aside class="box" id="plans"></aside><section id="map"></section><aside class="box" id="trk"></aside></main></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SB_URL='https://ivzhcfbvyrzikkptavus.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml2emhjZmJ2eXJ6aWtrcHRhdnVzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEyNTkzMjQsImV4cCI6MjEwNjgzNTMyNH0.V6JRJ0brlF4voAS6fxrj07pKQeEWth5XF5DhiFNQdCo';
+const $=i=>document.getElementById(i),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const js=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let M=js('rr_mj',{plans:[]});M.plans=M.plans||[];
+/* بيانات اللعبة: قراءة فقط، هاي الصفحة ما بتكتب فيها أبدًا */
+const H=js('rr',{});let G={books:H.books||[],rl:H.rl||[],log:H.log||[]};
+let sb=null,U=null,cur=M.cur,sure=0,T={};
+const msg=t=>$('msg').textContent=t;
+function save(p){if(p)p.u=Date.now();M.cur=cur;try{localStorage.setItem('rr_mj',JSON.stringify(M))}catch(e){msg('ما قدرت أحفظ على الجهاز.')}if(p&&sb&&U){clearTimeout(T[p.id]);T[p.id]=setTimeout(()=>up([p]),600)}}
+async function up(a){if(!a.length)return;try{const r=await sb.from('manhaj_plans').upsert(a.map(p=>({id:p.id,data:p,user_id:U.id})),{onConflict:'user_id,id'});if(r.error)msg('الحفظ السحابي ما زبط. شغّلي manhaj.sql.')}catch(e){}}
+const gb=b=>b.link?G.books.find(x=>x.id===b.link):null;
+const total=b=>+b.pages||(gb(b)||{}).total||200;
+const isDone=b=>b.done||(gb(b)||{}).status==='done'||got(b)>=total(b);
+function got(b){const g=gb(b);return Math.max(0,g?g.read||0:b.read||0)}
+const pct=b=>b.done||(gb(b)||{}).status==='done'?100:Math.min(100,Math.round(got(b)/total(b)*100));
+const all=p=>p.stages.flatMap(s=>s.books);
+function days(p){const o=Object.assign({},p.log),bs=all(p).map(gb).filter(Boolean),ids=bs.map(b=>b.id),ts=bs.map(b=>b.title);
+ const add=(d,n)=>{if(d>=p.start&&n>0)o[d]=(o[d]||0)+n};
+ G.rl.forEach(e=>{if(ids.includes(e.bid))add(e.d,e.n)});G.log.forEach(x=>{if(ts.includes(x.book))add(dk(x.t),x.pages)});return o}
+function weeks(p){const o=days(p),d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+1)%7);const w=[];
+ for(let i=0;i<104;i++){let n=0;for(let j=0;j<7;j++){const x=new Date(d);x.setDate(x.getDate()+j);n+=o[dk(x)]||0}w.push(n);d.setDate(d.getDate()-7)}return w}
+const nt=t=>String(t||'').replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
+/* نكتب ببيانات اللعبة بنقرأها من جديد كل مرة، وبنضيف عليها بس */
+function game(){const R=js('rr',{});['log','books','notes','rl'].forEach(k=>R[k]=R[k]||[]);R.pd=R.pd||{};return R}
+const keep=R=>localStorage.setItem('rr',JSON.stringify(R));
+const put=async(t,row,c)=>{const r=await sb.from(t).upsert(Object.assign(row,{user_id:U.id}),{onConflict:c});if(r.error)throw r.error};
+async function book(R,p,b){let id=b.link>0?b.link:(G.books.find(x=>nt(x.title)===nt(b.title))||{}).id,x=R.books.find(y=>y.id===id)||G.books.find(y=>y.id===id);
+ if(x&&sb&&U){const r=await sb.from('books').select('data').eq('id',x.id).maybeSingle();if(r.data)x=r.data.data}
+ if(!x)x={id:Date.now()+Math.floor(Math.random()*1000),title:b.title,author:b.author,total:+b.pages||0,subj:p.field,status:'want',read:b.read||0,mins:0,rating:0,notes:'',start:'',end:'',kind:'full'};
+ x=Object.assign({},x);b.link=x.id;for(const L of[R.books,G.books]){const i=L.findIndex(y=>y.id===x.id);if(i<0)L.push(x);else L[i]=x}return x}
+async function record(p,b,n,md){const R=game(),x=await book(R,p,b);
+ if(n){const now=Date.now(),d=dk(now),e={id:now+Math.floor(Math.random()*1000),t:now,d:d,n:n,bid:x.id,bk:x.title,lb:'قراءة-'+(n<=3?3:n<=7?7:'أكثر'),md:md,bs:{s:x.status,st:x.start||'',en:x.end||''}};
+  x.read=(x.read||0)+n;if(md!=='paper')x.rm=Object.assign({},x.rm,{[md]:((x.rm||{})[md]||0)+n});
+  let day=R.pd[d]||0;if(sb&&U){const r=await sb.from('page_days').select('d,n').eq('d',d).maybeSingle();if(r.data)day=Math.max(day,r.data.n)}
+  R.pd[d]=day+n;R.rm=md;R.rl.push(e);G.rl.push(e)}
+ if(x.status!=='done'){if(n||x.status==='want'){x.status='reading';x.start=x.start||dk(Date.now())}if(x.total&&x.read>=x.total){x.status='done';x.end=dk(Date.now())}}
+ keep(R);save(p);
+ if(sb&&U)try{await put('books',{id:x.id,data:x},'user_id,id');if(n){const e=R.rl[R.rl.length-1];await put('reading_log',{id:e.id,data:e},'user_id,id');await put('page_days',{d:e.d,n:R.pd[e.d]},'user_id,d')}}catch(e){msg('انحفظ عالجهاز، بس ما وصل للسحابة.')}}
+function autolink(p){let ch=0;all(p).forEach(b=>{if(b.link)return;const x=G.books.find(y=>nt(y.title)===nt(b.title));if(x){b.link=x.id;ch=1}});if(ch)save(p)}
+function draw(){const L=M.plans.filter(p=>!p.del),p=L.find(x=>x.id===cur)||L[0];cur=p&&p.id;
+ $('plans').innerHTML='<h2>مناهجي</h2>'+(L.map(x=>`<button class="pl ${x===p?'':'g'}" data-a="open" data-i="${x.id}">${esc(x.field)}</button>`).join('')||'<p class="mut">لسا ما في ولا منهج.</p>')+'<p><button class="g" data-a="paste">ألصقي منهج جاهز</button></p>';
+ if(!p){$('map').innerHTML='<div class="box"><h2>شو العلم اللي بدك تتقنيه؟</h2><p>اكتبيه فوق، وبطلعلك خريطة مراحل وكتب بالترتيب، وبتتابعي فيها قراءتك أسبوع بأسبوع.</p></div>';$('trk').hidden=true;return}
+ $('trk').hidden=false;autolink(p);const md=js('rr',{}).rm||'paper',bs=all(p),next=bs.find(b=>!isDone(b));
+ $('map').innerHTML=`<h2>خريطة ${esc(p.field)} (${esc(p.level)})</h2><p class="mut">${esc(p.note)} تأكدي من اسم الكتاب وطبعته قبل ما تشتريه.</p><div class="road">`+p.stages.map((s,i)=>`<div class="stage ${s.books.length&&s.books.every(isDone)?'done':s.books.includes(next)?'now':''}"><h3>${i+1}. ${esc(s.name)}</h3><div class="mut">${esc(s.goal)}</div><div class="books">`+s.books.map((b,j)=>{const k=`data-s="${i}" data-b="${j}"`,g=gb(b);return `<article class="bk ${isDone(b)?'done':b===next?'now':''}"><b>${esc(b.title)}</b><span class="mut">${esc(b.author)}</span><span class="mut">${esc(b.why)}</span><div class="bar"><i style="width:${pct(b)}%"></i></div><span class="mut">${got(b)} من ${total(b)} صفحة</span>
+ <div class="row"><input type="number" min="1" id="n${i}_${j}" placeholder="صفحات" aria-label="صفحات"><select id="m${i}_${j}" aria-label="طريقة القراءة" style="width:auto">${[['paper','ورقي'],['audio','سماعي'],['quick','سريع']].map(m=>`<option value="${m[0]}" ${m[0]===md?'selected':''}>${m[1]}</option>`).join('')}</select><button data-a="add" ${k}>سجّلي</button></div>
+ ${g?'<span class="mut">✓ بمكتبة اللعبة</span>':`<button class="g" data-a="start" ${k}>ابدئيه وضيفيه للمكتبة</button>`}
+ <select data-a="link" ${k} aria-label="ربط بكتاب من اللعبة"><option value="0">اربطيه بكتاب من اللعبة</option>${G.books.map(x=>`<option value="${x.id}" ${x.id===b.link?'selected':''}>${esc(x.title)}</option>`).join('')}</select>
+ <div class="row"><button class="g" data-a="done" ${k}>${b.done?'رجّعيه':'خلصته'}</button><button class="g" data-a="rm" ${k}>شيليه</button><a class="mut" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=bks&q=${encodeURIComponent(b.title+' '+b.author)}">دوّري عليه</a></div></article>`}).join('')+`</div><p class="row"><input id="new${i}" placeholder="ضيفي كتاب لهالمرحلة"><button class="g" data-a="new" data-s="${i}">ضيفي</button></p></div>`).join('')+'</div>';
+ const w=weeks(p),t=p.weekly;let st=0;for(let i=w[0]>=t?0:1;i<w.length&&w[i]>=t;i++)st++;
+ const left=bs.filter(b=>!isDone(b)).reduce((a,b)=>a+Math.max(0,total(b)-got(b)),0),dn=bs.filter(isDone).length;
+ $('trk').innerHTML=`<h2>التزامك</h2><div class="num">${w[0]} / ${t}</div><div class="mut">صفحة هالأسبوع (من السبت)</div><div class="bar"><i style="width:${Math.min(100,w[0]/t*100)}%"></i></div>
+ <p><b>${st}</b> أسابيع ورا بعض حققتي الهدف</p><div class="wk" title="آخر 8 أسابيع">${w.slice(0,8).reverse().map(n=>`<i class="${n>=t?'ok':''}" style="height:${Math.min(100,n/t*100)}%"></i>`).join('')}</div>
+ <p>خلصتي ${dn} من ${bs.length} كتب</p><p class="mut">${left?`بهالوتيرة بتخلصي بعد ${Math.ceil(left/t)} أسبوع تقريبًا.`:'خلصتي المنهج.'}</p>${next?`<p>هلأ دورك على: <b>${esc(next.title)}</b></p>`:''}
+ <label class="mut">هدف الأسبوع (صفحات)<input type="number" min="1" data-a="weekly" value="${t}"></label><p><button class="g" data-a="del">${sure===p.id?'أكيد؟ اكبسي كمان مرة':'احذفي المنهج'}</button></p>`}
+let busy=0;
+async function act(e){const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,isIn=/^(SELECT|INPUT)$/.test(el.tagName);if(isIn!==(e.type==='change'))return;
+ if(a==='paste')return openPaste();if(a==='open'){cur=+el.dataset.i;save();return draw()}
+ const p=M.plans.find(x=>x.id===cur);if(!p)return;const i=el.dataset.s,j=el.dataset.b,s=p.stages[i],b=s&&s.books[j];
+ if(a==='add'||a==='start'){const n=a==='add'?Math.floor(+$('n'+i+'_'+j).value):0;if(a==='add'&&!(n>0))return msg('اكتبي عدد الصفحات.');if(busy)return;busy=1;
+  try{await record(p,b,n,a==='add'?$('m'+i+'_'+j).value:'paper');if(n)msg('انسجّلت '+n+' صفحة، وانحسبت باللعبة.')}catch(err){msg('ما قدرت أسجّل، جرّبي كمان مرة.')}busy=0;return draw()}
+ if(a==='link')b.link=+el.value||-1;else if(a==='done')b.done=!b.done;else if(a==='rm')s.books.splice(j,1);
+ else if(a==='new'){const t=$('new'+i).value.trim();if(!t)return;s.books.push({title:t,author:'',pages:0,why:''})}
+ else if(a==='weekly')p.weekly=Math.max(1,+el.value||70);
+ else if(a==='del'){if(sure!==p.id){sure=p.id;return draw()}p.del=1;cur=0}
+ sure=0;save(p);draw()}
+document.addEventListener('click',act);document.addEventListener('change',act);
+function prompt_(){return `بدي منهج قراءة لإتقان علم «${$('q').value.trim()}»، مستواي: ${$('lv').value}. رتّبيه 3 إلى 5 مراحل متدرجة، كل مرحلة 2 إلى 4 كتب حقيقية موجودة فعلًا (عربية أو مترجمة إن أمكن)، وما تخترعي عناوين. ردّي بـ JSON فقط:
+{"field":"","note":"جملة عن المنهج","stages":[{"name":"","goal":"","books":[{"title":"","author":"","pages":200,"why":""}]}]}`}
+function make(o){if(!o||!Array.isArray(o.stages)||!o.stages.length)throw new Error('bad');
+ const p={id:Date.now(),field:String(o.field||$('q').value||'منهجي'),level:$('lv').value,note:String(o.note||''),weekly:70,start:dk(Date.now()),log:{},
+ stages:o.stages.map(s=>({name:String(s.name||''),goal:String(s.goal||''),books:(s.books||[]).map(b=>({title:String(b.title||''),author:String(b.author||''),pages:+b.pages||0,why:String(b.why||''),link:0}))}))};
+ M.plans.push(p);cur=p.id;save(p);draw()}
+function openPaste(){$('paste').hidden=false;$('pr').value=prompt_()}
+$('go').onclick=async()=>{const q=$('q').value.trim();if(!q)return msg('اكتبي اسم العلم أول.');$('go').disabled=true;msg('عم ببني الخريطة، ممكن تاخد دقيقة…');
+ try{if(!sb||!U)throw new Error('سجّلي دخول من اللعبة عشان المساعد المباشر.');
+  const r=await sb.functions.invoke('manhaj-ai',{body:{field:q,level:$('lv').value}});
+  if(r.error){let m='';try{m=(await r.error.context.json()).error}catch(e){}throw new Error(m||'المساعد المباشر لسا مش مفعّل.')}
+  make(r.data);msg('')}catch(e){msg(e.message==='bad'?'الرد ما كان مفهوم، جرّبي كمان مرة.':e.message);openPaste()}$('go').disabled=false};
+$('q').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
+$('cp').onclick=()=>{$('pr').value=prompt_();try{navigator.clipboard.writeText($('pr').value).then(()=>msg('انتسخ.'),()=>$('pr').select())}catch(e){$('pr').select()}};
+$('use').onclick=()=>{try{const t=$('ans').value;make(JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)));$('paste').hidden=true;$('ans').value='';msg('')}catch(e){msg('ما قدرت أقرأ الرد. انسخيه كامل من { لـ }.')}};
+$('cl').onclick=()=>{$('paste').hidden=true};
+draw();
+(async()=>{try{sb=window.supabase.createClient(SB_URL,SB_KEY);const{data}=await sb.auth.getSession();U=data.session&&data.session.user}catch(e){}
+ if(!U)return msg('بدون حساب: المنهج محفوظ على هالجهاز بس.');
+ try{const[b,l,s]=await Promise.all(['books','reading_log','sessions'].map(t=>sb.from(t).select(t==='sessions'?'t,book,pages':'data')));
+  if(b.data&&b.data.length)G.books=b.data.map(x=>x.data);if(l.data&&l.data.length)G.rl=l.data.map(x=>x.data);if(s.data&&s.data.length)G.log=s.data;
+  const r=await sb.from('manhaj_plans').select('data');if(r.error)msg('لتفعيل الحفظ السحابي شغّلي manhaj.sql.');
+  else{const c=new Map(r.data.map(x=>[x.data.id,x.data]));M.plans.forEach(p=>{const o=c.get(p.id);if(!o||p.u>o.u)c.set(p.id,p)});M.plans=[...c.values()];save();up(M.plans.filter(p=>!r.data.some(x=>x.data.id===p.id&&x.data.u>=p.u)))}}catch(e){}
+ draw()})();
+</script></body></html>

@@ -294,7 +294,7 @@ function setup(){
  const mdUI=()=>{$('mdr').innerHTML=Object.keys(MDN).map(k=>`<button class="${(H.rm||'paper')===k?'':'ghost'}" data-m="${k}">${MDN[k]}</button>`).join('')};$('mdr').onclick=e=>{const k=e.target&&e.target.dataset&&e.target.dataset.m;if(k){H.rm=k;DB.save();mdUI()}};mdUI();
  const pnUI=()=>{const b=$('pnb');if(!pushSupported()||KID){b.style.display='none';return}b.textContent=PUSH_ON?'🔔 التنبيه شغّال (دوسي لإيقافه)':'🔔 فعّلي التنبيه حتى لو سكّرتي المتصفح'};
  $('pnb').onclick=async()=>{const m=$('pns');m.textContent='لحظة...';try{if(PUSH_ON){await pushDisable();m.textContent='تم إيقاف التنبيه.'}else m.textContent=await pushEnable()}catch(e){m.textContent='ما زبط التفعيل. تأكدي من الـ Edge Function ومن رفع ملف sw.js.'}pnUI()};pnUI();
- if($('mnh'))$('mnh').onclick=()=>{persist();location.href='manhaj.html'};if($('kidb'))$('kidb').onclick=()=>setProfile(1);if($('momb'))$('momb').onclick=()=>setProfile(0);if(KID){raceUI();kidSet()}
+ if($('mnh'))$('mnh').onclick=()=>{persist();location.href='Manhaj.html'};if($('kidb'))$('kidb').onclick=()=>setProfile(1);if($('momb'))$('momb').onclick=()=>setProfile(0);if(KID){raceUI();kidSet()}
  $('sb').onclick=stats;$('lb').onclick=lib;$('nt').onclick=notes;gmUI();osUI();qdate='';rbUI();qlUI();$('qm').textContent=qmsg;qmsg='';
  $('qa2').onclick=()=>{const t=$('book').value.trim();if(!t){$('book').focus();return}const xp=String($('bs').value)==='-1';
   const b={id:Date.now(),title:t,author:'',total:+$('bpg').value||0,subj:'',status:'want',read:0,mins:0,rating:0,notes:'',start:'',end:'',kind:xp?'explore':'full',ex:xp?mkEx():null};

@@ -85,7 +85,8 @@ let SB0=null,KT=0,KC=null;
 const KID=(()=>{try{return localStorage.getItem('rr_profile')==='kid'}catch(e){return false}})(),KP=KID?'kid_':'';
 if(KID)document.body.classList.add('kid');
 function setProfile(k){try{localStorage.setItem('rr_profile',k?'kid':'main')}catch(e){}location.reload()}
-const DB={load(){try{const d=JSON.parse(localStorage.getItem(KP+'rr')||'{}');return Array.isArray(d.log)?d:{log:[]}}catch(e){return{log:[]}}},save(){try{localStorage.setItem(KP+'rr',JSON.stringify(H))}catch(e){}if(KID)kidPush()}};
+let LASTRAW=null;
+const DB={load(){try{const r=localStorage.getItem(KP+'rr')||'{}';LASTRAW=r;const d=JSON.parse(r);return Array.isArray(d.log)?d:{log:[]}}catch(e){return{log:[]}}},save(){try{const j=JSON.stringify(H);localStorage.setItem(KP+'rr',j);LASTRAW=j}catch(e){}if(KID)kidPush()}};
 H=DB.load();
 H.pd=H.pd||{};H.books=H.books||[];H.notes=H.notes||[];H.rl=H.rl||[];
 const GOAL={base:1000,step:50,start:'2026-10'};/* هدف الشهر الأول، والزيادة كل شهر، وأول شهر */
@@ -279,7 +280,7 @@ function setup(){
 <button class="big" id="st">يلا نبلّش الرحلة</button>
 <button class="ghost" id="pnb" style="margin-top:10px;padding:6px 14px;font-size:.9rem;width:100%"></button><p class="mut" id="pns" style="margin:4px 0 0;font-size:.85rem"></p></div></div><div class="card tdc" id="td"></div>
  
- <button class="ghost big" id="sb" style="margin-top:10px">لوحة الإنجاز</button><button class="ghost big" id="lb" style="margin-top:10px">مكتبتي</button><button class="ghost big" id="nt" style="margin-top:10px">دفتر الفضول</button>${KID?'<details class="kset"><summary>⚙️ للأهل</summary><label for="kn">اسم الطفل</label><input id="kn" maxlength="30" placeholder="الاسم (اختياري)"><label for="kt">كم صفحة بدنا نقرا باليوم؟</label><input id="kt" type="number" min="1" max="500" inputmode="numeric"><label>لون السيارة</label><div class="mdr" id="kcol"></div><h3 style="margin:18px 0 4px">☁️ حفظ البيانات</h3><div id="kacc"></div><button class="ghost big" id="momb">👩 رجوع لوضع الأهل</button></details>':'<button class="ghost big" id="kidb" style="margin-top:10px">🧒 وضع الطفل</button>'}`;
+ <button class="ghost big" id="sb" style="margin-top:10px">لوحة الإنجاز</button><button class="ghost big" id="lb" style="margin-top:10px">مكتبتي</button><button class="ghost big" id="nt" style="margin-top:10px">دفتر الفضول</button>${KID?'<details class="kset"><summary>⚙️ للأهل</summary><label for="kn">اسم الطفل</label><input id="kn" maxlength="30" placeholder="الاسم (اختياري)"><label for="kt">كم صفحة بدنا نقرا باليوم؟</label><input id="kt" type="number" min="1" max="500" inputmode="numeric"><label>لون السيارة</label><div class="mdr" id="kcol"></div><h3 style="margin:18px 0 4px">☁️ حفظ البيانات</h3><div id="kacc"></div><button class="ghost big" id="momb">👩 رجوع لوضع الأهل</button></details>':'<button class="ghost big" id="mnh" style="margin-top:10px">🗺️ القراءة المنهجية</button><button class="ghost big" id="kidb" style="margin-top:10px">🧒 وضع الطفل</button>'}`;
  const calc=()=>{const n=+$('n').value,m=+$('m').value,t=n*m+(n-1)*5;$('tot').textContent='المجموع تقريبًا: '+Math.floor(t/60)+' ساعة و'+t%60+' دقيقة، مع الاستراحات.'};
  $('n').onchange=$('m').onchange=calc;calc();
  if(KID){$('m').innerHTML='<option>5</option><option selected>10</option><option>15</option><option>20</option>';$('n').value='1';calc()}
@@ -293,7 +294,7 @@ function setup(){
  const mdUI=()=>{$('mdr').innerHTML=Object.keys(MDN).map(k=>`<button class="${(H.rm||'paper')===k?'':'ghost'}" data-m="${k}">${MDN[k]}</button>`).join('')};$('mdr').onclick=e=>{const k=e.target&&e.target.dataset&&e.target.dataset.m;if(k){H.rm=k;DB.save();mdUI()}};mdUI();
  const pnUI=()=>{const b=$('pnb');if(!pushSupported()||KID){b.style.display='none';return}b.textContent=PUSH_ON?'🔔 التنبيه شغّال (دوسي لإيقافه)':'🔔 فعّلي التنبيه حتى لو سكّرتي المتصفح'};
  $('pnb').onclick=async()=>{const m=$('pns');m.textContent='لحظة...';try{if(PUSH_ON){await pushDisable();m.textContent='تم إيقاف التنبيه.'}else m.textContent=await pushEnable()}catch(e){m.textContent='ما زبط التفعيل. تأكدي من الـ Edge Function ومن رفع ملف sw.js.'}pnUI()};pnUI();
- if($('kidb'))$('kidb').onclick=()=>setProfile(1);if($('momb'))$('momb').onclick=()=>setProfile(0);if(KID){raceUI();kidSet()}
+ if($('mnh'))$('mnh').onclick=()=>{persist();location.href='manhaj.html'};if($('kidb'))$('kidb').onclick=()=>setProfile(1);if($('momb'))$('momb').onclick=()=>setProfile(0);if(KID){raceUI();kidSet()}
  $('sb').onclick=stats;$('lb').onclick=lib;$('nt').onclick=notes;gmUI();osUI();qdate='';rbUI();qlUI();$('qm').textContent=qmsg;qmsg='';
  $('qa2').onclick=()=>{const t=$('book').value.trim();if(!t){$('book').focus();return}const xp=String($('bs').value)==='-1';
   const b={id:Date.now(),title:t,author:'',total:+$('bpg').value||0,subj:'',status:'want',read:0,mins:0,rating:0,notes:'',start:'',end:'',kind:xp?'explore':'full',ex:xp?mkEx():null};
@@ -583,8 +584,15 @@ let lp=0;
 function persist(){try{localStorage.setItem(KP+'rr_s',OS.length?JSON.stringify({os:OS,cur:S?S.id:null,v:view}):'')}catch(e){}}
 function restore(){try{const j=localStorage.getItem(KP+'rr_s');if(!j)return false;let x=JSON.parse(j);if(x&&x.ph)x={os:[x],cur:x.id,v:'session'};if(!x||!Array.isArray(x.os))return false;OS=x.os.filter(o=>o&&o.id&&o.ph&&o.ph!=='done');if(!OS.length)return false;S=OS.find(o=>o.id===x.cur)||null;if(S&&x.v==='session'){render();tick();return true}setup();tick();return true}catch(e){return false}}
 const boot=()=>{const r=restore();syncPocket();if(!r)setup()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){sched();alSync();persist()}else{tick();try{if(OS.some(x=>!x.paused&&(x.ph==='read'||x.ph==='break')))navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){sched();alSync();persist()}else{syncFromStorage();tick();try{if(OS.some(x=>!x.paused&&(x.ph==='read'||x.ph==='break')))navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}});
 addEventListener('pagehide',persist);
+function refreshView(){const m={home:setup,lib:lib,stats:stats,notes:notes,days:days,raw:raw},f=m[view];if(f)try{f()}catch(e){}}
+function syncFromStorage(){let r=null;try{r=localStorage.getItem(KP+'rr')}catch(e){return}
+ if(!r||r===LASTRAW)return;let d=null;try{d=JSON.parse(r)}catch(e){return}
+ if(!d||!Array.isArray(d.log))return;
+ LASTRAW=r;H=d;H.pd=H.pd||{};H.books=H.books||[];H.notes=H.notes||[];H.rl=H.rl||[];refreshView()}
+addEventListener('storage',e=>{if(e.key===KP+'rr')syncFromStorage()});
+addEventListener('pageshow',e=>{if(e.persisted)syncFromStorage()});
 function login(){
  view='login';document.title='رحلة القراءة';
  app.innerHTML=`<h1>رحلة القراءة</h1><p class="mut">سجّلي دخول عشان بياناتك تنحفظ على الكلاود وتشوفيها من أي جهاز.</p>

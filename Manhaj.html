@@ -31,13 +31,15 @@ main{display:grid;grid-template-columns:200px minmax(0,1fr) 250px;gap:18px;margi
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.row input{width:90px;flex:1}
 .num{font-size:2.2rem}.wk{display:flex;gap:4px;height:60px;align-items:flex-end;margin:8px 0}.wk i{flex:1;background:var(--line);min-height:3px;border-radius:4px 4px 0 0}.wk i.ok{background:var(--ok)}
 #paste textarea{min-height:110px}
+.dots{display:inline-flex;gap:5px;margin-inline-start:8px}.dots i{width:9px;height:9px;border-radius:50%;background:var(--acc);animation:hop 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes hop{50%{transform:translateY(-7px);opacity:.4}}
 </style></head><body>
 <div class="wrap">
 <header><h1>القراءة المنهجية</h1>
 <div class="find"><input id="q" placeholder="بدي أتقن علم…  (مثلاً: أصول الفقه)" aria-label="العلم"><select id="lv" aria-label="مستواك" style="width:auto"><option>مبتدئة</option><option>متوسطة</option><option>متقدمة</option></select><button id="go">ابني الخريطة</button></div>
 <a href="index.html">رجوع للعبة</a></header>
-<p class="mut" id="msg" role="status"></p>
-<div id="paste" class="box" hidden><p>المساعد المباشر مش شغّال. انسخي الطلب، ابعتيه لـ Gemini، والصقي الرد هون.</p>
+<p class="mut" role="status"><span id="msg"></span><span class="dots" id="dots" hidden aria-hidden="true"><i></i><i></i><i></i></span></p>
+<div id="paste" class="box" hidden><p><b id="why"></b></p><p>لحد ما ينحل: انسخي الطلب، ابعتيه لـ Gemini، والصقي الرد هون.</p>
 <textarea id="pr" readonly></textarea><p class="row"><button id="cp">انسخي الطلب</button></p>
 <textarea id="ans" placeholder="الصقي الرد هون" aria-label="الرد"></textarea><p class="row"><button id="use">اعملي الخريطة</button><button class="g" id="cl">سكّري</button></p></div>
 <main><aside class="box" id="plans"></aside><section id="map"></section><aside class="box" id="trk"></aside></main></div>
@@ -117,11 +119,13 @@ function make(o){if(!o||!Array.isArray(o.stages)||!o.stages.length)throw new Err
  stages:o.stages.map(s=>({name:String(s.name||''),goal:String(s.goal||''),books:(s.books||[]).map(b=>({title:String(b.title||''),author:String(b.author||''),pages:+b.pages||0,why:String(b.why||''),link:0}))}))};
  M.plans.push(p);cur=p.id;save(p);draw()}
 function openPaste(){$('paste').hidden=false;$('pr').value=prompt_()}
-$('go').onclick=async()=>{const q=$('q').value.trim();if(!q)return msg('اكتبي اسم العلم أول.');$('go').disabled=true;msg('عم ببني الخريطة، ممكن تاخد دقيقة…');
+$('go').onclick=async()=>{const q=$('q').value.trim();if(!q)return msg('اكتبي اسم العلم أول.');$('go').disabled=true;$('dots').hidden=false;$('paste').hidden=true;msg('عم ببني الخريطة، ممكن تاخد دقيقة');
  try{if(!sb||!U)throw new Error('سجّلي دخول من اللعبة عشان المساعد المباشر.');
   const r=await sb.functions.invoke('manhaj-ai',{body:{field:q,level:$('lv').value}});
-  if(r.error){let m='';try{m=(await r.error.context.json()).error}catch(e){}throw new Error(m||'المساعد المباشر لسا مش مفعّل.')}
-  make(r.data);msg('')}catch(e){msg(e.message==='bad'?'الرد ما كان مفهوم، جرّبي كمان مرة.':e.message);openPaste()}$('go').disabled=false};
+  if(r.error){let m='';const c=r.error.context||{};try{const j=await c.json();m=j.error||j.message||j.msg}catch(e){}
+    if(c.status===404)m='ما لقيت فنكشن اسمها manhaj-ai بالمشروع.';
+    throw new Error((m||'ما قدرت أوصل للفنكشن.')+(c.status?' ('+c.status+')':''))}
+  make(r.data);msg('')}catch(e){const w=e.message==='bad'?'الرد ما كان مفهوم، جرّبي كمان مرة.':e.message;msg('');$('why').textContent='السبب: '+w;openPaste()}$('go').disabled=false;$('dots').hidden=true};
 $('q').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
 $('cp').onclick=()=>{$('pr').value=prompt_();try{navigator.clipboard.writeText($('pr').value).then(()=>msg('انتسخ.'),()=>$('pr').select())}catch(e){$('pr').select()}};
 $('use').onclick=()=>{try{const t=$('ans').value;make(JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)));$('paste').hidden=true;$('ans').value='';msg('')}catch(e){msg('ما قدرت أقرأ الرد. انسخيه كامل من { لـ }.')}};
